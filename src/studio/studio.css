@@ -124,3 +124,21 @@
   .st-qr-box { flex-direction: column; align-items: flex-start; }
   .st-add { flex-direction: column; }
 }
+
+/* v2: fields, steps, settings */
+.st-banner { display: flex; align-items: center; gap: 10px; padding: 12px 16px; margin-bottom: 16px; border-radius: 14px; color: var(--warning); background: rgba(var(--warning-rgb),0.1); border: 1px solid rgba(var(--warning-rgb),0.35); font-size: 0.88rem; }
+.st-fieldset { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; margin: 0; min-width: 0; }
+.st-fieldset legend { padding: 0 6px; font-family: var(--font-heading); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-h); }
+.st-more { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; background: none; border: none; color: var(--blue-text); font: inherit; font-size: 0.82rem; cursor: pointer; padding: 0; }
+.st-more svg { transition: transform 0.2s ease; }
+textarea.field-input { resize: vertical; min-height: 60px; }
+select.field-input option { background: var(--bg-solid); }
+.st-steps { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.st-step { display: flex; align-items: flex-start; gap: 10px; font-size: 0.84rem; color: var(--muted); line-height: 1.45; }
+.st-step > svg { flex-shrink: 0; margin-top: 2px; }
+.st-step-done { color: var(--text); }
+.st-slot { display: flex; gap: 20px; align-items: flex-start; padding: 22px; margin-bottom: 16px; }
+.st-slot:hover { transform: none; }
+.st-checker-lg { width: 150px; height: 150px; display: flex; align-items: center; justify-content: center; }
+.st-checker-lg img { object-fit: contain; }
+@media (max-width: 640px) { .st-slot { flex-direction: column; } }

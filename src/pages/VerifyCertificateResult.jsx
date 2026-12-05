@@ -225,16 +225,21 @@ export default function VerifyCertificateResult() {
                       </p>
                     )}
 
-                    {cert.certificate_file_url && (
+                    {/^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view$/.test(cert.certificate_file_url || "") && (
                       <a
                         href={cert.certificate_file_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn btn-outline btn-primary"
-                        style={{ width: "100%", justifyContent: "center", marginBottom: 20 }}
+                        className="btn btn-primary"
+                        style={{ width: "100%", justifyContent: "center", marginBottom: 8 }}
                       >
-                        <FileText size={16} aria-hidden="true" /> View Certificate File
+                        <FileText size={16} aria-hidden="true" /> View Original Certificate (PDF)
                       </a>
+                    )}
+                    {/^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view$/.test(cert.certificate_file_url || "") && (
+                      <p style={{ fontSize: "0.75rem", color: "var(--muted2)", textAlign: "center", marginBottom: 20 }}>
+                        Opens the official copy issued by Brainlink Softwares on Google Drive.
+                      </p>
                     )}
 
                     <div style={{ borderTop: "1px solid var(--border)", paddingTop: 20, textAlign: "center" }}>

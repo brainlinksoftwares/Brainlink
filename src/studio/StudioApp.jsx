@@ -1,9 +1,10 @@
 import { useLayoutEffect } from "react";
 import { Routes, Route, Navigate, NavLink } from "react-router-dom";
-import { LogOut, Award, Users, Loader2, ShieldAlert, RotateCw } from "lucide-react";
+import { LogOut, Award, Users, Loader2, ShieldAlert, RotateCw, Settings } from "lucide-react";
 import { AuthProvider, useAuth } from "./auth";
 import CertificatesPage from "./pages/CertificatesPage";
 import AccessPage from "./pages/AccessPage";
+import SettingsPage from "./pages/SettingsPage";
 import { GoogleIcon } from "./components/GoogleIcon";
 import logo from "../assets/logo/logo.png";
 import "./studio.css";
@@ -87,6 +88,7 @@ function Gate({ basePath }) {
           <nav className="st-nav" aria-label="Studio">
             <NavLink end to={to("/")} className={({ isActive }) => `nav-link${isActive ? " is-active" : ""}`}><Award size={15} /> Certificates</NavLink>
             {a.isOwner && <NavLink to={to("/access")} className={({ isActive }) => `nav-link${isActive ? " is-active" : ""}`}><Users size={15} /> Access</NavLink>}
+            {a.isOwner && <NavLink to={to("/settings")} className={({ isActive }) => `nav-link${isActive ? " is-active" : ""}`}><Settings size={15} /> Settings</NavLink>}
           </nav>
           <div className="st-user">
             {a.firebaseUser?.photoURL && <img src={a.firebaseUser.photoURL} alt="" referrerPolicy="no-referrer" />}
@@ -100,6 +102,7 @@ function Gate({ basePath }) {
         <Routes>
           <Route index element={<CertificatesPage />} />
           <Route path="access" element={a.isOwner ? <AccessPage /> : <Navigate to={to("/")} replace />} />
+          <Route path="settings" element={a.isOwner ? <SettingsPage /> : <Navigate to={to("/")} replace />} />
           <Route path="*" element={<Navigate to={to("/")} replace />} />
         </Routes>
       </main>

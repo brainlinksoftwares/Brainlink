@@ -4,22 +4,36 @@ import { generateCertificateId, validateCertificateSlug, normalizeCertificateInp
 
 /**
  * Internship certificates (signed-in, authorized Studio users).
- *   GET                                   → latest 500 certificates
- *   POST  { name, role, department, project?, email?, start, end, issue? }
- *                                         → creates the record with a new random
- *                                           credential ID, status "valid"
- *   PATCH { id, action: "revoke", reason? }  (owners only)
- *   PATCH { id, action: "restore" }          (owners only)
+ *
+ *   GET                       → latest 500 certificates
+ *   POST  { name, role, start, end, issue,            (required)
+ *           department?, project?, email?, title?, organisation?,
+ *           signatoryName?, signatoryTitle?, expiry?, status?, publicNote?, internalNote? }
+ *                             → new record with a random credential ID
+ *   PATCH { id, action: "set-file", url }   attach the Google Drive PDF link (any member)
+ *   PATCH { id, action: "revoke", reason? } (owners)
+ *   PATCH { id, action: "restore" }         (owners)
+ *   DELETE ?id=…                            (owners) — permanently removes the record
  */
 
 const LIST_FIELDS = sql`
-  certificate_slug AS id, recipient_name AS name, recipient_email AS email, internship_role AS role,
-  department, project_name AS project, internship_start_date::text AS start, internship_end_date::text AS "end",
-  issue_date::text AS issue, status, created_by_email AS created_by, created_at`;
+  certificate_slug AS id, recipient_name AS name, recipient_email AS email, certificate_title AS title,
+  internship_role AS role, department, project_name AS project, organisation_name AS organisation,
+  internship_start_date::text AS start, internship_end_date::text AS "end", issue_date::text AS issue,
+  expiry_date::text AS expiry, status, public_note AS "publicNote", internal_note AS "internalNote",
+  signatory_name AS "signatoryName", signatory_title AS "signatoryTitle",
+  certificate_file_url AS "fileUrl", revocation_reason_public AS "revokedReason",
+  created_by_email AS "createdBy", created_at AS "createdAt"`;
 
 function text(value, label, { required = false, max = 200 } = {}) {
   const v = String(value ?? "").replace(/\s+/g, " ").trim();
   if (required && !v) throw new HttpError(400, `${label} is required.`);
+  if (v.length > max) throw new HttpError(400, `${label} is too long (max ${max} characters).`);
+  return v || null;
+}
+
+function longText(value, label, max = 1000) {
+  const v = String(value ?? "").trim();
   if (v.length > max) throw new HttpError(400, `${label} is too long (max ${max} characters).`);
   return v || null;
 }
@@ -36,28 +50,54 @@ function date(value, label, { required = false } = {}) {
   return v;
 }
 
-const rowsOf = (r) => r.map((x) => ({ ...x }));
+/** Only Google Drive file links may be attached (they are shown on the public verify page). */
+function driveUrl(value) {
+  const v = String(value || "").trim();
+  const m = /^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,200})\/view(?:\?usp=[a-z_]+)?$/.exec(v);
+  if (!m) throw new HttpError(400, "Only a Google Drive file link can be attached.");
+  return `https://drive.google.com/file/d/${m[1]}/view`;
+}
+
+const idFrom = (raw) => {
+  const id = normalizeCertificateInput(String(raw || ""));
+  if (!validateCertificateSlug(id)) throw new HttpError(400, "Invalid credential ID.");
+  return id;
+};
+
+const plain = (rows) => rows.map((x) => ({ ...x }));
 
 export default handle(async (req, res) => {
   const user = await requireUser(req);
+  const isOwner = user.role === "owner";
 
   if (req.method === "GET") {
     const rows = await sql`SELECT ${LIST_FIELDS} FROM certificates ORDER BY created_at DESC LIMIT 500`;
-    return res.status(200).json({ certificates: rowsOf(rows) });
+    return res.status(200).json({ certificates: plain(rows) });
   }
 
   if (req.method === "POST") {
     const b = readBody(req);
-    const name = text(b.name, "Intern name", { required: true });
-    const role = text(b.role, "Internship role", { required: true });
-    const department = text(b.department, "Department", { required: true });
-    const project = text(b.project, "Project / client");
-    const email = b.email ? normalizeEmail(b.email) : null;
-    if (email && !isEmail(email)) throw new HttpError(400, "Intern email is not valid.");
-    const start = date(b.start, "Start date", { required: true });
-    const end = date(b.end, "End date", { required: true });
-    const issue = date(b.issue, "Issue date") || new Date().toISOString().slice(0, 10);
-    if (end < start) throw new HttpError(400, "End date is before the start date.");
+    const f = {
+      name: text(b.name, "Intern name", { required: true }),
+      email: b.email ? normalizeEmail(b.email) : null,
+      title: text(b.title, "Certificate title", { max: 120 }) || "Certificate of Internship",
+      role: text(b.role, "Internship role", { required: true }),
+      department: text(b.department, "Department"),
+      project: text(b.project, "Project / client"),
+      organisation: text(b.organisation, "Organisation") || "Brainlink Softwares",
+      start: date(b.start, "Start date", { required: true }),
+      end: date(b.end, "End date", { required: true }),
+      issue: date(b.issue, "Issue date") || new Date().toISOString().slice(0, 10),
+      expiry: date(b.expiry, "Expiry date"),
+      status: b.status === "pending" ? "pending" : "valid",
+      publicNote: longText(b.publicNote, "Public note"),
+      internalNote: longText(b.internalNote, "Internal note", 2000),
+      signatoryName: text(b.signatoryName, "Signatory name"),
+      signatoryTitle: text(b.signatoryTitle, "Signatory designation"),
+    };
+    if (f.email && !isEmail(f.email)) throw new HttpError(400, "Intern email is not valid.");
+    if (f.end < f.start) throw new HttpError(400, "End date is before the start date.");
+    if (f.expiry && f.expiry < f.issue) throw new HttpError(400, "Expiry date is before the issue date.");
 
     // The UNIQUE constraint on certificate_slug guarantees uniqueness; a clash
     // among ~1.1 trillion IDs is practically impossible, but retry if it happens.
@@ -67,12 +107,13 @@ export default handle(async (req, res) => {
         const rows = await sql`
           INSERT INTO certificates (certificate_number, certificate_slug, recipient_name, recipient_email, certificate_title,
             internship_role, department, project_name, organisation_name, internship_start_date, internship_end_date,
-            issue_date, status, issued_by, created_by_email)
-          VALUES (${id}, ${id}, ${name}, ${email}, 'Certificate of Internship',
-            ${role}, ${department}, ${project}, 'Brainlink Softwares', ${start}, ${end},
-            ${issue}, 'valid', 'Brainlink Softwares', ${user.email})
+            issue_date, expiry_date, status, public_note, internal_note, issued_by, signatory_name, signatory_title, created_by_email)
+          VALUES (${id}, ${id}, ${f.name}, ${f.email}, ${f.title},
+            ${f.role}, ${f.department}, ${f.project}, ${f.organisation}, ${f.start}, ${f.end},
+            ${f.issue}, ${f.expiry}, ${f.status}, ${f.publicNote}, ${f.internalNote}, ${f.organisation},
+            ${f.signatoryName}, ${f.signatoryTitle}, ${user.email})
           RETURNING ${LIST_FIELDS}`;
-        return res.status(201).json({ certificate: rowsOf(rows)[0] });
+        return res.status(201).json({ certificate: plain(rows)[0] });
       } catch (e) {
         if (!/duplicate key|unique/i.test(String(e.message))) throw e;
       }
@@ -81,26 +122,39 @@ export default handle(async (req, res) => {
   }
 
   if (req.method === "PATCH") {
-    if (user.role !== "owner") throw new HttpError(403, "Only owners can revoke or restore certificates.");
     const b = readBody(req);
-    const id = normalizeCertificateInput(String(b.id || ""));
-    if (!validateCertificateSlug(id)) throw new HttpError(400, "Invalid credential ID.");
-
+    const id = idFrom(b.id);
     let rows;
-    if (b.action === "revoke") {
-      const reason = text(b.reason, "Reason", { max: 500 }) || "This certificate has been revoked by Brainlink Softwares.";
+    if (b.action === "set-file") {
+      const url = driveUrl(b.url);
       rows = await sql`
-        UPDATE certificates SET status = 'revoked', revoked_at = NOW(), revocation_reason_public = ${reason}, updated_at = NOW()
+        UPDATE certificates SET certificate_file_url = ${url}, updated_at = NOW()
         WHERE certificate_slug = ${id} RETURNING ${LIST_FIELDS}`;
-    } else if (b.action === "restore") {
-      rows = await sql`
-        UPDATE certificates SET status = 'valid', revoked_at = NULL, revocation_reason_public = NULL, updated_at = NOW()
-        WHERE certificate_slug = ${id} RETURNING ${LIST_FIELDS}`;
+    } else if (b.action === "revoke" || b.action === "restore") {
+      if (!isOwner) throw new HttpError(403, "Only owners can revoke or restore certificates.");
+      if (b.action === "revoke") {
+        const reason = longText(b.reason, "Reason", 500) || "This certificate has been revoked by Brainlink Softwares.";
+        rows = await sql`
+          UPDATE certificates SET status = 'revoked', revoked_at = NOW(), revocation_reason_public = ${reason}, updated_at = NOW()
+          WHERE certificate_slug = ${id} RETURNING ${LIST_FIELDS}`;
+      } else {
+        rows = await sql`
+          UPDATE certificates SET status = 'valid', revoked_at = NULL, revocation_reason_public = NULL, updated_at = NOW()
+          WHERE certificate_slug = ${id} RETURNING ${LIST_FIELDS}`;
+      }
     } else {
       throw new HttpError(400, "Unknown action.");
     }
     if (!rows.length) throw new HttpError(404, "Certificate not found.");
-    return res.status(200).json({ certificate: rowsOf(rows)[0] });
+    return res.status(200).json({ certificate: plain(rows)[0] });
+  }
+
+  if (req.method === "DELETE") {
+    if (!isOwner) throw new HttpError(403, "Only owners can delete certificates.");
+    const id = idFrom(req.query.id);
+    const rows = await sql`DELETE FROM certificates WHERE certificate_slug = ${id} RETURNING certificate_slug AS id, certificate_file_url AS "fileUrl"`;
+    if (!rows.length) throw new HttpError(404, "Certificate not found.");
+    return res.status(200).json({ deleted: rows[0] });
   }
 
   return res.status(405).json({ error: "Method not allowed" });

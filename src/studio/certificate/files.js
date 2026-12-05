@@ -1,10 +1,21 @@
 /**
- * Browser-side file generation for Studio: transparent QR codes and the
- * official certificate (.docx). Heavy libraries are loaded on demand.
+ * Browser-side file generation for Studio: the official certificate PDF and
+ * transparent QR codes. Heavy libraries load on demand.
+ *
+ * The signatory stamp / signature are fetched from the authenticated API at
+ * generation time — they are not part of the app bundle or repository.
  */
-import bgLightUrl from "./assets/bg-light.png";
+import outfitLight from "./fonts/Outfit-Light.ttf";
+import outfitRegular from "./fonts/Outfit-Regular.ttf";
+import outfitMedium from "./fonts/Outfit-Medium.ttf";
+import outfitSemiBold from "./fonts/Outfit-SemiBold.ttf";
+import greatVibes from "./fonts/GreatVibes-Regular.ttf";
+import logoUrl from "../../assets/logo/logo.png";
+import { api } from "../api";
 import { certificateVerifyUrl } from "../../utils/certificateFormat";
-import { createCertificateDocument, certificateFileName, CERTIFICATE_THEMES } from "./buildCertificate";
+import { certificateFileName } from "./certificatePdf";
+
+export { certificateFileName };
 
 export const QR_COLORS = [
   { id: "dark", label: "Dark teal-black", hex: "#0F2A2E", note: "Matches the official certificate" },
@@ -15,10 +26,7 @@ export const QR_COLORS = [
 
 const TRANSPARENT = "#00000000";
 const qrOptions = (hex) => ({ errorCorrectionLevel: "M", margin: 2, color: { dark: hex, light: TRANSPARENT } });
-
-async function qrcode() {
-  return (await import("qrcode")).default;
-}
+const qrcode = async () => (await import("qrcode")).default;
 
 /** Transparent PNG data URL (for previews and downloads). */
 export async function qrPngDataUrl(slug, hex = QR_COLORS[0].hex, width = 1200) {
@@ -30,7 +38,7 @@ export async function qrSvg(slug, hex = QR_COLORS[0].hex) {
   return (await qrcode()).toString(certificateVerifyUrl(slug), { ...qrOptions(hex), type: "svg" });
 }
 
-function saveBlob(blob, filename) {
+export function saveBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -38,44 +46,85 @@ function saveBlob(blob, filename) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-const dataUrlToBytes = (dataUrl) => Uint8Array.from(atob(dataUrl.split(",")[1]), (c) => c.charCodeAt(0));
+export const base64ToBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const dataUrlToBytes = (dataUrl) => base64ToBytes(dataUrl.split(",")[1]);
 
 export async function downloadQr(cert, format, hex) {
   const base = `${cert.id} - QR`;
-  if (format === "svg") {
-    saveBlob(new Blob([await qrSvg(cert.id, hex)], { type: "image/svg+xml" }), `${base}.svg`);
-  } else {
-    saveBlob(new Blob([dataUrlToBytes(await qrPngDataUrl(cert.id, hex))], { type: "image/png" }), `${base}.png`);
-  }
+  if (format === "svg") saveBlob(new Blob([await qrSvg(cert.id, hex)], { type: "image/svg+xml" }), `${base}.svg`);
+  else saveBlob(new Blob([dataUrlToBytes(await qrPngDataUrl(cert.id, hex))], { type: "image/png" }), `${base}.png`);
 }
 
-let backgroundBytes = null;
-async function lightBackground() {
-  if (!backgroundBytes) {
-    const res = await fetch(bgLightUrl);
-    if (!res.ok) throw new Error("Could not load the certificate artwork.");
-    backgroundBytes = new Uint8Array(await res.arrayBuffer());
+// ── certificate PDF ─────────────────────────────────────
+
+let staticAssets = null;
+async function loadStaticAssets() {
+  if (!staticAssets) {
+    const get = async (url) => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Could not load certificate fonts.");
+      return new Uint8Array(await res.arrayBuffer());
+    };
+    staticAssets = Promise.all([outfitLight, outfitRegular, outfitMedium, outfitSemiBold, greatVibes, logoUrl].map(get))
+      .then(([light, regular, medium, semibold, script, logo]) => ({ fonts: { light, regular, medium, semibold, script }, logo }))
+      .catch((e) => { staticAssets = null; throw e; });
   }
-  return backgroundBytes;
+  return staticAssets;
 }
 
-/** Builds the official (light) certificate for a record and downloads it as .docx. */
-export async function downloadCertificateDocx(cert) {
-  const [{ Packer }, background, qrDataUrl] = await Promise.all([
-    import("docx"),
-    lightBackground(),
-    qrPngDataUrl(cert.id, CERTIFICATE_THEMES.light.qrDark, 600),
+// Private images are cached in memory only for this page session.
+const privateCache = {};
+async function privateImage(key) {
+  if (!(key in privateCache)) {
+    privateCache[key] = api(`assets?key=${key}`)
+      .then((a) => ({ bytes: base64ToBytes(a.data), type: a.mime === "image/jpeg" ? "jpg" : "png" }))
+      .catch((e) => {
+        delete privateCache[key];
+        if (e.status === 404) return null;
+        throw e;
+      });
+  }
+  return privateCache[key];
+}
+export function forgetPrivateImages() {
+  for (const k of Object.keys(privateCache)) delete privateCache[k];
+}
+
+export class MissingStampError extends Error {}
+
+/** Builds the official certificate PDF for a record. Requires the uploaded stamp. */
+export async function buildCertificatePdfBytes(cert) {
+  const [{ buildCertificatePdf }, base, stamp, signature] = await Promise.all([
+    import("./certificatePdf"),
+    loadStaticAssets(),
+    privateImage("stamp"),
+    privateImage("signature"),
   ]);
-  const doc = createCertificateDocument(
+  if (!stamp) throw new MissingStampError("The authorised signatory stamp hasn't been uploaded yet. An owner can upload it in Settings.");
+  return buildCertificatePdf(
     {
-      id: cert.id, name: cert.name, role: cert.role, department: cert.department, project: cert.project,
-      start: cert.start, end: cert.end, issue: cert.issue, verifyUrl: certificateVerifyUrl(cert.id),
+      id: cert.id,
+      verifyUrl: certificateVerifyUrl(cert.id),
+      name: cert.name,
+      role: cert.role,
+      department: cert.department,
+      project: cert.project,
+      start: cert.start,
+      end: cert.end,
+      issue: cert.issue,
+      expiry: cert.expiry,
+      title: cert.title,
+      organisation: cert.organisation,
+      signatoryName: cert.signatoryName,
+      signatoryTitle: cert.signatoryTitle,
     },
-    { background, qrPng: dataUrlToBytes(qrDataUrl) },
-    "light"
+    { ...base, stamp, signature: signature || undefined }
   );
-  saveBlob(await Packer.toBlob(doc), `${certificateFileName(cert.id, cert.name)}.docx`);
+}
+
+export function downloadPdfBytes(bytes, cert) {
+  saveBlob(new Blob([bytes], { type: "application/pdf" }), `${certificateFileName(cert.id, cert.name)}.pdf`);
 }

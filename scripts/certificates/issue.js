@@ -1,34 +1,35 @@
 #!/usr/bin/env node
 /**
- * Issue internship certificates from the command line (the Studio portal at
- * studio.brainlink.in does the same thing in the browser).
+ * Issue internship certificates from the command line — bulk / offline
+ * companion to the Studio portal (studio.brainlink.in), producing the same
+ * official PDF.
  *
  *   One intern:
  *     npm run certificate -- --name "Riya Sharma" --role "Web Developer Intern" \
- *       --department "Engineering" --project "Gaon News" --start 2026-06-01 --end 2026-08-31 --db
+ *       --project "Gaon News" --start 2026-06-01 --end 2026-08-31 --db
  *
- *   Many interns from a CSV (headers: name,role,department,project,start,end,issue,email,theme):
+ *   Many interns from a CSV:
  *     npm run certificate -- --csv interns.csv --db
+ *     headers: name,role,department,project,start,end,issue,expiry,email,title,signatory,designation
+ *     (only name, role, start, end are required)
  *
  * Options
- *   --issue YYYY-MM-DD   issue date (default: today)
- *   --theme light|dark   certificate design (default: light, the official one)
- *   --db                 save the record to the live database (status "valid"), so the
- *                        QR code works immediately. Without it, an SQL file is written
- *                        for you to run in the Neon SQL editor.
- *   --no-pdf             skip the PDF (PDF needs Microsoft Word on Windows)
- *   --dry-run            check the input and show sample IDs; nothing is saved
+ *   --issue YYYY-MM-DD      issue date for everyone (default: today)
+ *   --title "…"             default "Certificate of Internship"
+ *   --signatory "…" --designation "…"   default: the Studio Settings defaults
+ *   --stamp path.png        the authorised signatory stamp. If omitted, the private copy
+ *   --signature path.png    uploaded in Studio Settings is read from the database.
+ *   --db                    save records to the live database (status "valid").
+ *                           Without it, an SQL file is written to run in Neon.
+ *   --dry-run               check the input only
  *
- * Credential IDs are random (e.g. BLS-CERT-INT-K7Q4-M9XD-H) — see
- * src/utils/certificateFormat.js. The database's UNIQUE constraint guarantees
- * no two certificates share an ID.
- *
- * Output: certificates-out/<ID>/ (git-ignored — it holds personal details)
+ * Credential IDs are random (BLS-CERT-INT-XXXX-XXXX-C) — see
+ * src/utils/certificateFormat.js. Output: certificates-out/<ID>/ (git-ignored).
+ * PDFs are not uploaded to Google Drive from here; use "Upload" in Studio.
  */
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { spawnSync } = require("child_process");
 const { pathToFileURL } = require("url");
 const QRCode = require("qrcode");
 require("dotenv").config({ path: path.resolve(__dirname, "..", "..", ".env") });
@@ -36,22 +37,20 @@ require("dotenv").config({ path: path.resolve(__dirname, "..", "..", ".env") });
 const ROOT = path.resolve(__dirname, "..", "..");
 const OUT = path.join(ROOT, "certificates-out");
 const LEDGER = path.join(OUT, "issued.csv");
-const ASSETS = path.join(ROOT, "src", "studio", "certificate", "assets");
-const LEDGER_COLS = ["id", "name", "email", "role", "department", "project", "start", "end", "issue", "theme", "saved_to_db", "created_at"];
+const FONTS = path.join(ROOT, "src", "studio", "certificate", "fonts");
+const LEDGER_COLS = ["id", "name", "email", "role", "department", "project", "start", "end", "issue", "expiry", "saved_to_db", "created_at"];
 
 const importSrc = (rel) => import(pathToFileURL(path.join(ROOT, "src", rel)).href);
 
-// ── helpers ─────────────────────────────────────────────
 function fail(msg) { console.error(`\n✖ ${msg}\n`); process.exit(1); }
 
 function parseArgs(argv) {
-  const o = { pdf: process.platform === "win32", theme: "light" };
+  const o = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith("--")) fail(`Unexpected argument: ${a}`);
     const key = a.slice(2);
     if (["db", "dry-run"].includes(key)) o[key] = true;
-    else if (key === "no-pdf") o.pdf = false;
     else {
       const v = argv[i + 1];
       if (v === undefined || v.startsWith("--")) fail(`--${key} needs a value`);
@@ -86,15 +85,16 @@ function parseCsv(text) {
 
 const csvCell = (v) => (/[",\n\r]/.test(String(v ?? "")) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? ""));
 
-function checkDate(value, label, who) {
+function checkDate(value, label, who, required = true) {
   const v = String(value || "").trim();
+  if (!v && !required) return "";
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
   const d = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
   if (!d || d.getUTCMonth() !== +m[2] - 1) fail(`${who}: ${label} "${value}" must be a real date written as YYYY-MM-DD`);
   return v;
 }
 
-function toInterns(opts) {
+function toInterns(opts, defaults) {
   let records;
   if (opts.csv) {
     const file = path.resolve(opts.csv);
@@ -112,16 +112,19 @@ function toInterns(opts) {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   return records.map((r, i) => {
     const who = opts.csv ? `CSV row ${i + 2} (${r.name || "no name"})` : "Intern";
-    for (const k of ["name", "role", "department", "start", "end"]) if (!r[k]) fail(`${who}: missing "${k}"`);
+    for (const k of ["name", "role", "start", "end"]) if (!r[k]) fail(`${who}: missing "${k}"`);
     const start = checkDate(r.start, "start", who);
     const end = checkDate(r.end, "end", who);
     const issue = checkDate(r.issue || opts.issue || today, "issue", who);
+    const expiry = checkDate(r.expiry || opts.expiry, "expiry", who, false);
     if (end < start) fail(`${who}: end date is before start date`);
-    const theme = (r.theme || opts.theme || "light").toLowerCase();
-    if (!["light", "dark"].includes(theme)) fail(`${who}: unknown theme "${theme}" (use light or dark)`);
     return {
-      name: r.name.replace(/\s+/g, " ").trim(), role: r.role, department: r.department,
-      project: r.project || "", email: (r.email || "").trim().toLowerCase(), start, end, issue, theme,
+      name: r.name.replace(/\s+/g, " ").trim(), role: r.role, department: r.department || "", project: r.project || "",
+      email: (r.email || "").trim().toLowerCase(), start, end, issue, expiry,
+      title: r.title || opts.title || "Certificate of Internship",
+      organisation: defaults.organisation || "Brainlink Softwares",
+      signatoryName: r.signatory || opts.signatory || defaults.signatoryName || "",
+      signatoryTitle: r.designation || opts.designation || defaults.signatoryTitle || "",
     };
   });
 }
@@ -137,95 +140,104 @@ const sqlLiteral = (v) => (v === null || v === undefined || v === "" ? "NULL" : 
 function recordFor(i, id) {
   return {
     certificate_number: id, certificate_slug: id, recipient_name: i.name, recipient_email: i.email || null,
-    certificate_title: "Certificate of Internship", internship_role: i.role, department: i.department,
-    project_name: i.project || null, organisation_name: "Brainlink Softwares",
-    internship_start_date: i.start, internship_end_date: i.end, issue_date: i.issue,
-    status: "valid", issued_by: "Brainlink Softwares",
+    certificate_title: i.title, internship_role: i.role, department: i.department || null,
+    project_name: i.project || null, organisation_name: i.organisation,
+    internship_start_date: i.start, internship_end_date: i.end, issue_date: i.issue, expiry_date: i.expiry || null,
+    status: "valid", issued_by: i.organisation, signatory_name: i.signatoryName || null, signatory_title: i.signatoryTitle || null,
   };
 }
 
-// ── main ────────────────────────────────────────────────
+const imageFile = (p, label) => {
+  const file = path.resolve(p);
+  if (!fs.existsSync(file)) fail(`${label} not found: ${file}`);
+  return { bytes: fs.readFileSync(file), type: /\.jpe?g$/i.test(file) ? "jpg" : "png" };
+};
+
 (async () => {
   const opts = parseArgs(process.argv.slice(2));
   if (!opts.csv && !opts.name) {
     console.log(fs.readFileSync(__filename, "utf8").split("*/")[0].replace(/^#!.*\n\/\*\*\n?/, "").replace(/^ \* ?/gm, ""));
     process.exit(0);
   }
-  const interns = toInterns(opts);
 
+  // Private Studio assets (stamp, signature, signatory defaults) live in the database.
+  let sql = null;
+  if (process.env.DATABASE_URL) {
+    const { neon } = require("@neondatabase/serverless");
+    sql = neon(process.env.DATABASE_URL);
+  }
+  if (opts.db && !sql) fail("--db needs DATABASE_URL in .env");
+
+  let stored = {};
+  if (sql && (!opts.stamp || !opts.signatory)) {
+    try {
+      const rows = await sql`SELECT key, mime, data FROM studio_assets`;
+      stored = Object.fromEntries(rows.map((r) => [r.key, r]));
+    } catch (e) {
+      if (!opts.stamp) fail(`Could not read the stamp from the database (${String(e.message).split("\n")[0]}). Pass --stamp path.png instead.`);
+    }
+  }
+  let defaults = {};
+  try { defaults = stored.defaults ? JSON.parse(stored.defaults.data) : {}; } catch { defaults = {}; }
+  const fromDb = (k) => (stored[k] ? { bytes: Buffer.from(stored[k].data, "base64"), type: stored[k].mime === "image/jpeg" ? "jpg" : "png" } : null);
+  const stamp = opts.stamp ? imageFile(opts.stamp, "Stamp") : fromDb("stamp");
+  const signature = opts.signature ? imageFile(opts.signature, "Signature") : fromDb("signature");
+  if (!stamp) fail("The authorised signatory stamp is required. Upload it in Studio → Settings, or pass --stamp path.png.");
+
+  const interns = toInterns(opts, defaults);
   const { generateCertificateId, certificateVerifyUrl } = await importSrc("utils/certificateFormat.js");
+  const { buildCertificatePdf, certificateFileName } = await importSrc("studio/certificate/certificatePdf.js");
   const newId = () => generateCertificateId(crypto.randomBytes(8));
 
   if (opts["dry-run"]) {
-    console.log(`\nInput OK — ${interns.length} intern(s). Example IDs (new ones are drawn when issuing):\n`);
+    console.log(`\nInput OK — ${interns.length} intern(s), stamp ${stamp ? "found" : "missing"}${signature ? ", signature found" : ""}.\n`);
     interns.forEach((i) => console.log(`  ${newId()}  ${i.name}`));
     return;
   }
 
-  let sql = null;
-  if (opts.db) {
-    if (!process.env.DATABASE_URL) fail("--db needs DATABASE_URL in .env");
-    const { neon } = require("@neondatabase/serverless");
-    sql = neon(process.env.DATABASE_URL);
-  }
-
-  const { Packer } = require("docx");
-  const { createCertificateDocument, certificateFileName, CERTIFICATE_THEMES } = await importSrc("studio/certificate/buildCertificate.js");
-  const backgrounds = {
-    light: fs.readFileSync(path.join(ASSETS, "bg-light.png")),
-    dark: fs.readFileSync(path.join(ASSETS, "bg-dark.png")),
+  const font = (n) => fs.readFileSync(path.join(FONTS, `${n}.ttf`));
+  const assets = {
+    fonts: { light: font("Outfit-Light"), regular: font("Outfit-Regular"), medium: font("Outfit-Medium"), semibold: font("Outfit-SemiBold"), script: font("GreatVibes-Regular") },
+    logo: fs.readFileSync(path.join(ROOT, "src", "assets", "logo", "logo.png")),
+    stamp,
+    signature: signature || undefined,
   };
 
   fs.mkdirSync(OUT, { recursive: true });
   const issued = [];
   const sqlLines = [];
+  const transparent = { dark: "#0F2A2E", light: "#00000000" };
 
   for (const intern of interns) {
     let id, rec, saved = false;
     for (let attempt = 0; attempt < 5; attempt++) {
       id = newId();
       rec = recordFor(intern, id);
-      if (!sql) break;
+      if (!opts.db) break;
       try {
-        await sql`
-          INSERT INTO certificates (certificate_number, certificate_slug, recipient_name, recipient_email, certificate_title,
-            internship_role, department, project_name, organisation_name, internship_start_date, internship_end_date,
-            issue_date, status, issued_by)
-          VALUES (${rec.certificate_number}, ${rec.certificate_slug}, ${rec.recipient_name}, ${rec.recipient_email}, ${rec.certificate_title},
-            ${rec.internship_role}, ${rec.department}, ${rec.project_name}, ${rec.organisation_name}, ${rec.internship_start_date},
-            ${rec.internship_end_date}, ${rec.issue_date}, ${rec.status}, ${rec.issued_by})`;
+        const cols = Object.keys(rec);
+        await sql.query(`INSERT INTO certificates (${cols.join(", ")}) VALUES (${cols.map((_, k) => `$${k + 1}`).join(", ")})`, Object.values(rec));
         saved = true;
         break;
       } catch (e) {
         if (!/duplicate key|unique/i.test(String(e.message))) {
-          fail(`Database insert failed for ${intern.name}: ${String(e.message).split("\n")[0]}\n  (Use without --db to get an SQL file instead.)`);
+          fail(`Database insert failed for ${intern.name}: ${String(e.message).split("\n")[0]}\n  (Run without --db to get an SQL file instead.)`);
         }
       }
     }
-    if (sql && !saved) fail(`Could not create a unique credential ID for ${intern.name}`);
+    if (opts.db && !saved) fail(`Could not create a unique credential ID for ${intern.name}`);
 
     const verifyUrl = certificateVerifyUrl(id);
     const dir = path.join(OUT, id);
     fs.mkdirSync(dir, { recursive: true });
-    const transparent = { dark: CERTIFICATE_THEMES[intern.theme].qrDark, light: "#00000000" };
-    const qrPng = await QRCode.toBuffer(verifyUrl, { errorCorrectionLevel: "M", margin: 2, width: 1200, color: transparent });
-    fs.writeFileSync(path.join(dir, `${id} - QR.png`), qrPng);
+    fs.writeFileSync(path.join(dir, `${id} - QR.png`), await QRCode.toBuffer(verifyUrl, { errorCorrectionLevel: "M", margin: 2, width: 1200, color: transparent }));
     fs.writeFileSync(path.join(dir, `${id} - QR.svg`), await QRCode.toString(verifyUrl, { type: "svg", errorCorrectionLevel: "M", margin: 2, color: transparent }));
-
-    const docxPath = path.join(dir, `${certificateFileName(id, intern.name)}.docx`);
-    const doc = createCertificateDocument({ id, ...intern, verifyUrl }, { background: backgrounds[intern.theme], qrPng }, intern.theme);
-    fs.writeFileSync(docxPath, await Packer.toBuffer(doc));
+    const pdfPath = path.join(dir, `${certificateFileName(id, intern.name)}.pdf`);
+    fs.writeFileSync(pdfPath, await buildCertificatePdf({ id, verifyUrl, ...intern }, assets));
 
     if (!saved) sqlLines.push(`INSERT INTO certificates (${Object.keys(rec).join(", ")})\nVALUES (${Object.values(rec).map(sqlLiteral).join(", ")});`);
-    issued.push({ id, docxPath, verifyUrl, intern, saved });
+    issued.push({ id, pdfPath, verifyUrl, intern, saved });
     appendLedger({ id, ...intern, saved_to_db: saved ? "yes" : "no", created_at: new Date().toISOString() });
-  }
-
-  if (opts.pdf && issued.length) {
-    const ps = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "to-pdf.ps1"), ...issued.map((x) => x.docxPath)], { encoding: "utf8" });
-    const out = `${ps.stdout || ""}${ps.stderr || ""}`.toLowerCase(); // Windows paths are case-insensitive
-    for (const x of issued) x.pdf = out.includes(`ok ${x.docxPath.replace(/\.docx$/, ".pdf")}`.toLowerCase());
-    if (issued.some((x) => !x.pdf)) console.warn(`⚠ Some PDFs were not created (is Microsoft Word installed?)\n${out.trim()}`);
   }
 
   let sqlFile = null;
@@ -238,9 +250,9 @@ function recordFor(i, id) {
   for (const x of issued) {
     console.log(`  ${x.id}  ${x.intern.name}`);
     console.log(`    verify:   ${x.verifyUrl}`);
-    console.log(`    files:    ${path.relative(ROOT, path.dirname(x.docxPath))}${path.sep}  (docx${x.pdf ? " + pdf" : ""} + transparent QR png/svg)`);
+    console.log(`    files:    ${path.relative(ROOT, path.dirname(x.pdfPath))}${path.sep}  (PDF + transparent QR png/svg)`);
     console.log(`    database: ${x.saved ? "saved ✔" : "NOT saved — run the SQL file below"}`);
   }
   if (sqlFile) console.log(`\n  SQL to run in Neon: ${path.relative(ROOT, sqlFile)}`);
-  console.log(`  Log of everything issued: ${path.relative(ROOT, LEDGER)}\n`);
+  console.log(`  To show the PDF on the verify page, use "Upload" next to it in Studio.\n  Log: ${path.relative(ROOT, LEDGER)}\n`);
 })().catch((e) => fail(e.stack || e.message));

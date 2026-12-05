@@ -30,18 +30,56 @@ export function ownerEmails() {
 }
 
 let schemaReady = null;
-/** Creates the Studio table / column on first use, so no manual SQL step is needed. */
+
+// Postgres errors that just mean "someone else created it at the same moment".
+const RACE_CODES = new Set(["42P07", "42701", "23505", "40P01"]);
+const ignoreRace = (e) => {
+  if (!RACE_CODES.has(e?.code)) throw e;
+};
+
+/**
+ * Creates Studio's tables / columns on first use, so no manual SQL step is
+ * needed. Checks first and only runs DDL for what is missing: several Studio
+ * functions cold-start at the same moment, and concurrent
+ * "CREATE TABLE IF NOT EXISTS" can fail in Postgres (that race was the cause
+ * of intermittent "Something went wrong" errors).
+ */
 export function ensureSchema() {
   if (!schemaReady) {
     schemaReady = (async () => {
-      await sql`
-        CREATE TABLE IF NOT EXISTS studio_users (
-          email      VARCHAR(254) PRIMARY KEY,
-          added_by   VARCHAR(254),
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )`;
-      // Who generated each certificate (internal only; never returned by the public lookup).
-      await sql`ALTER TABLE certificates ADD COLUMN IF NOT EXISTS created_by_email VARCHAR(254)`;
+      const tables = await sql`
+        SELECT table_name FROM information_schema.tables
+        WHERE table_schema = current_schema() AND table_name IN ('studio_users', 'studio_assets')`;
+      const have = new Set(tables.map((t) => t.table_name));
+      if (!have.has("studio_users")) {
+        await sql`
+          CREATE TABLE IF NOT EXISTS studio_users (
+            email      VARCHAR(254) PRIMARY KEY,
+            added_by   VARCHAR(254),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )`.catch(ignoreRace);
+      }
+      if (!have.has("studio_assets")) {
+        // Private files (signatory stamp, signature) and settings. Served only
+        // to signed-in Studio users, never publicly.
+        await sql`
+          CREATE TABLE IF NOT EXISTS studio_assets (
+            key        VARCHAR(40) PRIMARY KEY,
+            mime       VARCHAR(80) NOT NULL,
+            data       TEXT NOT NULL,
+            updated_by VARCHAR(254),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )`.catch(ignoreRace);
+      }
+      const cols = await sql`
+        SELECT column_name FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'certificates'
+          AND column_name IN ('created_by_email', 'signatory_name', 'signatory_title')`;
+      const haveCols = new Set(cols.map((c) => c.column_name));
+      // Internal only; never returned by the public lookup.
+      if (!haveCols.has("created_by_email")) await sql`ALTER TABLE certificates ADD COLUMN IF NOT EXISTS created_by_email VARCHAR(254)`.catch(ignoreRace);
+      if (!haveCols.has("signatory_name")) await sql`ALTER TABLE certificates ADD COLUMN IF NOT EXISTS signatory_name VARCHAR(200)`.catch(ignoreRace);
+      if (!haveCols.has("signatory_title")) await sql`ALTER TABLE certificates ADD COLUMN IF NOT EXISTS signatory_title VARCHAR(200)`.catch(ignoreRace);
     })().catch((e) => {
       schemaReady = null;
       throw e;
@@ -93,8 +131,11 @@ export function handle(fn) {
       await fn(req, res);
     } catch (err) {
       if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
-      console.error("studio api error:", err);
-      return res.status(500).json({ error: "Something went wrong. Please try again." });
+      // Log details server-side; give the client a short reference (a Postgres
+      // error code or a random id) to quote, never the internal message.
+      const ref = /^[0-9A-Z]{5}$/.test(err?.code || "") ? `DB-${err.code}` : Math.random().toString(36).slice(2, 8).toUpperCase();
+      console.error(`studio api error [${ref}]:`, err);
+      return res.status(500).json({ error: `Something went wrong on the server (ref ${ref}). Please try again.` });
     }
   };
 }
