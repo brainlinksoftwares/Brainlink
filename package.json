@@ -27,7 +27,8 @@
     "build": "react-scripts build && node scripts/prerender-meta.js",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "og-images": "node scripts/generate-og-images.js"
+    "og-images": "node scripts/generate-og-images.js",
+    "certificate": "node scripts/certificates/issue.js"
   },
   "eslintConfig": {
     "extends": [
@@ -54,7 +55,9 @@
     "@types/react-dom": "^18.3.7",
     "autoprefixer": "^10.4.21",
     "daisyui": "^4.12.24",
+    "docx": "^9.16.2",
     "postcss": "^8.5.6",
+    "qrcode": "^1.5.4",
     "sitemap": "^8.0.0",
     "sitemap-generator-cli": "^7.5.0",
     "tailwindcss": "^3.4.18",

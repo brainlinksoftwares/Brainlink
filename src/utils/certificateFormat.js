@@ -8,7 +8,13 @@
  * so this single file is a safe source of truth for both runtimes without
  * duplicating the rules).
  *
- * Canonical slug format: BLS-CERT-<YEAR>-<MON>-<NNN>, e.g. BLS-CERT-2026-AUG-001
+ * Current format (internship certificates):
+ *   BLS-CERT-INT-<MON><YY><SERIAL>   e.g. BLS-CERT-INT-SEP261001
+ *   MON    = issue month (JAN–DEC), YY = issue year, SERIAL = running number
+ *            starting at 1001 (see scripts/certificates/issue.js).
+ *
+ * Legacy format, still accepted so already-issued certificates verify:
+ *   BLS-CERT-<YEAR>-<MON>-<NNN>      e.g. BLS-CERT-2026-AUG-001
  *
  * The *_EXAMPLE constants are shown to the public as input placeholders and
  * format hints, so they must never be a real issued certificate ID.
@@ -16,9 +22,13 @@
 
 const VERIFY_PATH_MARKER = "/verify-certificate/";
 
-export const CERTIFICATE_SLUG_PATTERN = /^BLS-CERT-\d{4}-[A-Z]{3}-\d{3,4}$/;
-export const CERTIFICATE_FORMAT_EXAMPLE = "BLS/CERT/YYYY/MMM-000";
-export const CERTIFICATE_SLUG_EXAMPLE = "BLS-CERT-YYYY-MMM-000";
+const MONTHS = "JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC";
+export const CERTIFICATE_MONTHS = MONTHS.split("|");
+export const CERTIFICATE_PREFIX = "BLS-CERT-INT-";
+export const CERTIFICATE_SLUG_PATTERN = /^BLS-CERT-INT-(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\d{2}\d{4,6}$/;
+export const LEGACY_CERTIFICATE_SLUG_PATTERN = /^BLS-CERT-\d{4}-[A-Z]{3}-\d{3,4}$/;
+export const CERTIFICATE_FORMAT_EXAMPLE = "BLS-CERT-INT-MMMYYNNNN";
+export const CERTIFICATE_SLUG_EXAMPLE = "BLS-CERT-INT-MMMYYNNNN";
 
 /**
  * If given a full verification URL (or bare path), returns just the
@@ -52,7 +62,8 @@ export function certificateNumberToSlug(raw) {
 
 /**
  * Full pipeline: trim -> extract from URL if present -> canonical slug.
- * Accepts "BLS/CERT/2026/AUG-001", "bls-cert-2026-aug-001", a full
+ * Accepts "BLS-CERT-INT-SEP261001", "bls/cert/int/sep261001", the legacy
+ * "BLS/CERT/2026/AUG-001", a full
  * verification URL, or an already-canonical slug.
  */
 export function normalizeCertificateInput(input) {
@@ -72,5 +83,5 @@ export function normalizeCertificateInput(input) {
 export function validateCertificateSlug(slug) {
   if (typeof slug !== "string" || !slug) return false;
   if (!/^[A-Z0-9-]+$/.test(slug)) return false;
-  return CERTIFICATE_SLUG_PATTERN.test(slug);
+  return CERTIFICATE_SLUG_PATTERN.test(slug) || LEGACY_CERTIFICATE_SLUG_PATTERN.test(slug);
 }

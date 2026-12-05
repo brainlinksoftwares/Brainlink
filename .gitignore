@@ -30,3 +30,6 @@ README.md
 
 .vercel
 .env*
+
+# Generated certificates (contain interns' personal details)
+/certificates-out
