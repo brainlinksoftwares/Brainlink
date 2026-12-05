@@ -70,6 +70,11 @@ function CenteredMessage({ tone = "neutral", icon: Icon, heading, children, acti
   );
 }
 
+/** File ID of a Google Drive link we issued (…/file/d/<id>/view), or null. */
+function driveFileIdOf(url) {
+  return /^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)\/view$/.exec(url || "")?.[1] || null;
+}
+
 export default function VerifyCertificateResult() {
   const { certificateSlug } = useParams();
   const normalizedSlug = useMemo(() => normalizeCertificateInput(certificateSlug || ""), [certificateSlug]);
@@ -127,7 +132,7 @@ export default function VerifyCertificateResult() {
       />
 
       <div style={{ minHeight: "70vh", padding: "128px 24px 80px" }}>
-        <div className="container" style={{ maxWidth: 640 }}>
+        <div className="container" style={{ maxWidth: state.phase === "found" && state.certificate?.certificate_file_url ? 880 : 640 }}>
 
           {state.phase === "loading" && (
             <div className="card" style={{ padding: "56px 32px", textAlign: "center" }}>
@@ -225,6 +230,16 @@ export default function VerifyCertificateResult() {
                       </p>
                     )}
 
+                    {driveFileIdOf(cert.certificate_file_url) && (
+                      <div className="cert-preview">
+                        <iframe
+                          src={`https://drive.google.com/file/d/${driveFileIdOf(cert.certificate_file_url)}/preview`}
+                          title={`Certificate ${cert.certificate_number} issued to ${cert.recipient_name}`}
+                          loading="lazy"
+                          allow="fullscreen"
+                        />
+                      </div>
+                    )}
                     {/^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view$/.test(cert.certificate_file_url || "") && (
                       <a
                         href={cert.certificate_file_url}
@@ -310,6 +325,8 @@ export default function VerifyCertificateResult() {
 
       <style>{`
         .cert-spin { animation: certSpin 1s linear infinite; }
+        .cert-preview { position: relative; width: 100%; aspect-ratio: 1.414 / 1; margin: 4px 0 16px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #fff; }
+        .cert-preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
         @keyframes certSpin { to { transform: rotate(360deg); } }
         @media (prefers-reduced-motion: reduce) { .cert-spin { animation: none; } }
         @media (max-width: 600px) {

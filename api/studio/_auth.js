@@ -60,7 +60,7 @@ export function ensureSchema() {
           )`.catch(ignoreRace);
       }
       if (!have.has("studio_assets")) {
-        // Private files (signatory stamp, signature) and settings. Served only
+        // Private files (signatory stamp) and settings. Served only
         // to signed-in Studio users, never publicly.
         await sql`
           CREATE TABLE IF NOT EXISTS studio_assets (

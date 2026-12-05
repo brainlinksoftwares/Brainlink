@@ -1,5 +1,5 @@
 /**
- * Prepares an uploaded stamp / signature image in the browser:
+ * Prepares an uploaded stamp image in the browser:
  * - scales it down to at most 900 px on the long side,
  * - if it has no transparency and sits on a plain black or white background,
  *   makes that background transparent (soft edges, so lines stay smooth).

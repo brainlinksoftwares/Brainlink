@@ -8,14 +8,14 @@
  * Design: formal and minimal — ivory page, fine double rule border with small
  * corner diamonds, Outfit for all text and Great Vibes script for the
  * recipient's name, a vector QR code to that certificate's verification page,
- * the authorised signatory's stamp and (optionally) signature. Fonts are
+ * and the authorised signatory's stamp (no handwritten signature). Fonts are
  * embedded (subset), so it looks identical on every device.
  *
- * The stamp and signature are NOT bundled with the app: Studio fetches them
+ * The stamp is NOT bundled with the app: Studio fetches it
  * from the authenticated API at generation time (see api/studio/assets.js).
  */
 import {
-  PDFDocument, rgb, degrees, pushGraphicsState, popGraphicsState, setCharacterSpacing,
+  PDFDocument, rgb, pushGraphicsState, popGraphicsState, setCharacterSpacing,
 } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import QRCode from "qrcode";
@@ -72,7 +72,6 @@ const article = (word) => (/^[aeiou]/i.test(String(word || "").trim()) ? "an" : 
  * @param {{light,regular,medium,semibold,script}} a.fonts  TTF bytes
  * @param {Uint8Array} a.logo        PNG
  * @param {{bytes: Uint8Array, type: "png"|"jpg"}} [a.stamp]
- * @param {{bytes: Uint8Array, type: "png"|"jpg"}} [a.signature]
  * @returns {Promise<Uint8Array>} PDF bytes
  */
 export async function buildCertificatePdf(c, a) {
@@ -97,7 +96,6 @@ export async function buildCertificatePdf(c, a) {
   const embedImage = (img) => (img.type === "jpg" ? pdf.embedJpg(img.bytes) : pdf.embedPng(img.bytes));
   const logo = await pdf.embedPng(a.logo);
   const stamp = a.stamp ? await embedImage(a.stamp) : null;
-  const signature = a.signature ? await embedImage(a.signature) : null;
 
   const page = pdf.addPage([W, H]);
 
@@ -268,33 +266,18 @@ export async function buildCertificatePdf(c, a) {
   text("Scan to verify", { x: W / 2, y: baseY + 3, font: F.regular, size: 6.5, color: C.muted, align: "center" });
   text("brainlink.in/verify-certificate", { x: W / 2, y: baseY - 6, font: F.regular, size: 6.5, color: C.teal, align: "center" });
 
-  // right: signature, stamp, signatory
-  const rx = W - 78;
-  const lineW = 170;
-  const lineY = baseY + 26;
-  if (signature) {
-    const sh = 34;
-    const sw = Math.min(150, (signature.width / signature.height) * sh);
-    page.drawImage(signature, { x: rx - lineW / 2 - sw / 2, y: lineY + 2, width: sw, height: sh });
-  }
+  // right: the authorised signatory's stamp, centred above their name (no handwritten signature)
+  const colX = W - 78 - 85; // centre of the signatory column
   if (stamp) {
-    // Pressed across the signature line, like a real rubber stamp.
-    const sd = 80;
-    const theta = (-10 * Math.PI) / 180;
-    const cx = rx - lineW + 4;
-    const cy = lineY + 20;
-    page.drawImage(stamp, {
-      x: cx - (sd / 2) * Math.cos(theta) + (sd / 2) * Math.sin(theta),
-      y: cy - (sd / 2) * Math.sin(theta) - (sd / 2) * Math.cos(theta),
-      width: sd, height: sd, rotate: degrees(-10), opacity: 0.88,
-    });
+    const sd = 82;
+    const sh = (stamp.height / stamp.width) * sd;
+    page.drawImage(stamp, { x: colX - sd / 2, y: baseY + 14, width: sd, height: sh, opacity: 0.92 });
   }
-  page.drawLine({ start: { x: rx - lineW, y: lineY }, end: { x: rx, y: lineY }, thickness: 0.7, color: C.body });
   const sigName = (c.signatoryName || "Authorised Signatory").trim();
-  text(sigName, { x: rx - lineW / 2, y: lineY - 14, font: F.semibold, size: 10, color: C.ink, align: "center" });
-  let sy = lineY - 26;
-  if (c.signatoryTitle) { text(c.signatoryTitle.trim(), { x: rx - lineW / 2, y: sy, font: F.regular, size: 8.2, color: C.muted, align: "center" }); sy -= 11; }
-  text(organisation, { x: rx - lineW / 2, y: sy, font: F.regular, size: 8.2, color: C.teal, align: "center" });
+  text(sigName, { x: colX, y: baseY + 1, font: F.semibold, size: 10, color: C.ink, align: "center" });
+  let sy = baseY - 11;
+  if (c.signatoryTitle) { text(c.signatoryTitle.trim(), { x: colX, y: sy, font: F.regular, size: 8.2, color: C.muted, align: "center" }); sy -= 11; }
+  text(organisation, { x: colX, y: sy, font: F.regular, size: 8.2, color: C.teal, align: "center" });
 
   return pdf.save();
 }

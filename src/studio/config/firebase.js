@@ -43,8 +43,5 @@ export const auth = getAuth(app);
 // person with several Google accounts picks the authorized one.
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
-// Lets Studio save generated certificate PDFs to the user's Google Drive.
-// drive.file only covers files this app creates — not the rest of their Drive.
-googleProvider.addScope('https://www.googleapis.com/auth/drive.file');
 
 export default app;

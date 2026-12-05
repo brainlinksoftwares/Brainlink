@@ -18,14 +18,14 @@
  *   --title "…"             default "Certificate of Internship"
  *   --signatory "…" --designation "…"   default: the Studio Settings defaults
  *   --stamp path.png        the authorised signatory stamp. If omitted, the private copy
- *   --signature path.png    uploaded in Studio Settings is read from the database.
+ *                           uploaded in Studio Settings is read from the database.
  *   --db                    save records to the live database (status "valid").
  *                           Without it, an SQL file is written to run in Neon.
  *   --dry-run               check the input only
  *
  * Credential IDs are random (BLS-CERT-INT-XXXX-XXXX-C) — see
  * src/utils/certificateFormat.js. Output: certificates-out/<ID>/ (git-ignored).
- * PDFs are not uploaded to Google Drive from here; use "Upload" in Studio.
+ * Upload the PDFs to Google Drive yourself and paste each link in Studio ("Add link").
  */
 const fs = require("fs");
 const path = require("path");
@@ -160,7 +160,7 @@ const imageFile = (p, label) => {
     process.exit(0);
   }
 
-  // Private Studio assets (stamp, signature, signatory defaults) live in the database.
+  // Private Studio assets (stamp, signatory defaults) live in the database.
   let sql = null;
   if (process.env.DATABASE_URL) {
     const { neon } = require("@neondatabase/serverless");
@@ -181,7 +181,6 @@ const imageFile = (p, label) => {
   try { defaults = stored.defaults ? JSON.parse(stored.defaults.data) : {}; } catch { defaults = {}; }
   const fromDb = (k) => (stored[k] ? { bytes: Buffer.from(stored[k].data, "base64"), type: stored[k].mime === "image/jpeg" ? "jpg" : "png" } : null);
   const stamp = opts.stamp ? imageFile(opts.stamp, "Stamp") : fromDb("stamp");
-  const signature = opts.signature ? imageFile(opts.signature, "Signature") : fromDb("signature");
   if (!stamp) fail("The authorised signatory stamp is required. Upload it in Studio → Settings, or pass --stamp path.png.");
 
   const interns = toInterns(opts, defaults);
@@ -190,7 +189,7 @@ const imageFile = (p, label) => {
   const newId = () => generateCertificateId(crypto.randomBytes(8));
 
   if (opts["dry-run"]) {
-    console.log(`\nInput OK — ${interns.length} intern(s), stamp ${stamp ? "found" : "missing"}${signature ? ", signature found" : ""}.\n`);
+    console.log(`\nInput OK — ${interns.length} intern(s), stamp found.\n`);
     interns.forEach((i) => console.log(`  ${newId()}  ${i.name}`));
     return;
   }
@@ -200,7 +199,6 @@ const imageFile = (p, label) => {
     fonts: { light: font("Outfit-Light"), regular: font("Outfit-Regular"), medium: font("Outfit-Medium"), semibold: font("Outfit-SemiBold"), script: font("GreatVibes-Regular") },
     logo: fs.readFileSync(path.join(ROOT, "src", "assets", "logo", "logo.png")),
     stamp,
-    signature: signature || undefined,
   };
 
   fs.mkdirSync(OUT, { recursive: true });
@@ -254,5 +252,5 @@ const imageFile = (p, label) => {
     console.log(`    database: ${x.saved ? "saved ✔" : "NOT saved — run the SQL file below"}`);
   }
   if (sqlFile) console.log(`\n  SQL to run in Neon: ${path.relative(ROOT, sqlFile)}`);
-  console.log(`  To show the PDF on the verify page, use "Upload" next to it in Studio.\n  Log: ${path.relative(ROOT, LEDGER)}\n`);
+  console.log(`  Upload each PDF to Drive and use "Add link" in Studio to show it on the verify page.\n  Log: ${path.relative(ROOT, LEDGER)}\n`);
 })().catch((e) => fail(e.stack || e.message));

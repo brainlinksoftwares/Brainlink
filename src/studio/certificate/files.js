@@ -2,7 +2,7 @@
  * Browser-side file generation for Studio: the official certificate PDF and
  * transparent QR codes. Heavy libraries load on demand.
  *
- * The signatory stamp / signature are fetched from the authenticated API at
+ * The signatory stamp is fetched from the authenticated API at
  * generation time — they are not part of the app bundle or repository.
  */
 import outfitLight from "./fonts/Outfit-Light.ttf";
@@ -97,11 +97,10 @@ export class MissingStampError extends Error {}
 
 /** Builds the official certificate PDF for a record. Requires the uploaded stamp. */
 export async function buildCertificatePdfBytes(cert) {
-  const [{ buildCertificatePdf }, base, stamp, signature] = await Promise.all([
+  const [{ buildCertificatePdf }, base, stamp] = await Promise.all([
     import("./certificatePdf"),
     loadStaticAssets(),
     privateImage("stamp"),
-    privateImage("signature"),
   ]);
   if (!stamp) throw new MissingStampError("The authorised signatory stamp hasn't been uploaded yet. An owner can upload it in Settings.");
   return buildCertificatePdf(
@@ -121,7 +120,7 @@ export async function buildCertificatePdfBytes(cert) {
       signatoryName: cert.signatoryName,
       signatoryTitle: cert.signatoryTitle,
     },
-    { ...base, stamp, signature: signature || undefined }
+    { ...base, stamp }
   );
 }
 

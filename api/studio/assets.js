@@ -1,18 +1,18 @@
 import { handle, requireUser, sql, readBody, HttpError } from "./_auth.js";
 
 /**
- * Private Studio assets: the authorised signatory's stamp and signature, and
+ * Private Studio assets: the authorised signatory's stamp, and
  * the default signatory details. Stored in the database (not in the public
  * repository or app bundle) and served only to signed-in Studio users, with
  * no caching, so the stamp never has a public URL.
  *
- *   GET                 → { stamp: {mime, updated_at, updated_by} | null, signature: …, defaults: {...} }
+ *   GET                 → { stamp: {mime, updated_at, updated_by} | null, defaults: {...} }
  *   GET ?key=stamp      → { key, mime, data (base64) }
- *   PUT { key, mime, data }   (owners)  — key: stamp | signature, data: base64 PNG/JPEG ≤ 1.5 MB
- *   PUT { key: "defaults", value: { signatoryName, signatoryTitle, organisation } }  (owners)
+ *   PUT { key: "stamp", mime, data }   (owners)  — data: base64 PNG/JPEG ≤ 1.5 MB
+ *   PUT { key: "defaults", value: { signatoryName, signatoryTitle, organisation, driveFolderId } }  (owners)
  *   DELETE ?key=stamp   (owners)
  */
-const IMAGE_KEYS = ["stamp", "signature"];
+const IMAGE_KEYS = ["stamp"];
 const MIMES = ["image/png", "image/jpeg"];
 const MAX_BASE64 = 2_000_000; // ≈1.5 MB of image data
 
@@ -34,10 +34,10 @@ export default handle(async (req, res) => {
     const meta = (k) => (by[k] ? { mime: by[k].mime, updated_by: by[k].updated_by, updated_at: by[k].updated_at } : null);
     let defaults = {};
     try { defaults = by.defaults ? JSON.parse(by.defaults.data) : {}; } catch { defaults = {}; }
-    return res.status(200).json({ stamp: meta("stamp"), signature: meta("signature"), defaults });
+    return res.status(200).json({ stamp: meta("stamp"), defaults });
   }
 
-  if (user.role !== "owner") throw new HttpError(403, "Only owners can change the stamp, signature or signatory details.");
+  if (user.role !== "owner") throw new HttpError(403, "Only owners can change the stamp or signatory details.");
 
   if (req.method === "PUT") {
     const b = readBody(req);
@@ -46,6 +46,7 @@ export default handle(async (req, res) => {
         signatoryName: clean(b.value?.signatoryName),
         signatoryTitle: clean(b.value?.signatoryTitle),
         organisation: clean(b.value?.organisation) || "Brainlink Softwares",
+        driveFolderId: /^[A-Za-z0-9_-]{10,200}$/.test(String(b.value?.driveFolderId || "")) ? b.value.driveFolderId : "",
       };
       await sql`
         INSERT INTO studio_assets (key, mime, data, updated_by) VALUES ('defaults', 'application/json', ${JSON.stringify(value)}, ${user.email})

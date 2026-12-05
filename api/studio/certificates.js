@@ -10,7 +10,7 @@ import { generateCertificateId, validateCertificateSlug, normalizeCertificateInp
  *           department?, project?, email?, title?, organisation?,
  *           signatoryName?, signatoryTitle?, expiry?, status?, publicNote?, internalNote? }
  *                             → new record with a random credential ID
- *   PATCH { id, action: "set-file", url }   attach the Google Drive PDF link (any member)
+ *   PATCH { id, action: "set-file", url }   attach (or with "" remove) the Google Drive PDF link (any member)
  *   PATCH { id, action: "revoke", reason? } (owners)
  *   PATCH { id, action: "restore" }         (owners)
  *   DELETE ?id=…                            (owners) — permanently removes the record
@@ -50,12 +50,29 @@ function date(value, label, { required = false } = {}) {
   return v;
 }
 
-/** Only Google Drive file links may be attached (they are shown on the public verify page). */
+/**
+ * Only Google Drive file links may be attached (they are shown — and the PDF
+ * previewed — on the public verify page). Accepts the usual share-link forms
+ * (…/file/d/<id>/view?usp=sharing, …/open?id=<id>, …/uc?id=<id>) and stores
+ * the canonical …/file/d/<id>/view. Empty clears the link.
+ */
 function driveUrl(value) {
   const v = String(value || "").trim();
-  const m = /^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,200})\/view(?:\?usp=[a-z_]+)?$/.exec(v);
-  if (!m) throw new HttpError(400, "Only a Google Drive file link can be attached.");
-  return `https://drive.google.com/file/d/${m[1]}/view`;
+  if (!v) return null;
+  let id = null;
+  try {
+    const u = new URL(v);
+    if (u.protocol === "https:" && u.hostname === "drive.google.com") {
+      id = /^\/file\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,200})(?:\/|$)/.exec(u.pathname)?.[1]
+        || (/^\/(open|uc)$/.test(u.pathname) ? u.searchParams.get("id") : null);
+    }
+  } catch {
+    id = null;
+  }
+  if (!id || !/^[A-Za-z0-9_-]{10,200}$/.test(id)) {
+    throw new HttpError(400, "Paste a Google Drive file link (Share → Copy link), e.g. https://drive.google.com/file/d/…/view");
+  }
+  return `https://drive.google.com/file/d/${id}/view`;
 }
 
 const idFrom = (raw) => {
