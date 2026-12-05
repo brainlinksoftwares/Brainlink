@@ -1,12 +1,10 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Phone } from "lucide-react";
+import { ArrowRight, Phone, BadgeCheck, MapPin, Layers } from "lucide-react";
 import Layout from "../common/Layout";
 import SEO, { organizationSchema } from "../components/SEO";
 import HeroVisual from "../components/HeroVisual";
-import { BrowserMockup, PhoneMockup } from "../components/ProductMockup";
 import SectionHeading from "../components/SectionHeading";
 import ServiceCard from "../components/ServiceCard";
-import ProjectCard from "../components/ProjectCard";
 import ProcessSteps from "../components/ProcessSteps";
 import TechStack from "../components/TechStack";
 import Reveal, { StaggerGroup, StaggerItem } from "../components/Reveal";
@@ -14,7 +12,6 @@ import { WhatsAppIcon } from "../components/icons/BrandIcons";
 import { homeServices } from "../data/services";
 import { processSteps } from "../data/process";
 import { techModules } from "../data/techStack";
-import { featuredProjects } from "../data/portfolio";
 import { whyBrainlink } from "../data/values";
 import { internshipHighlights } from "../data/careers";
 import { siteConfig } from "../data/siteConfig";
@@ -23,8 +20,6 @@ import pageMeta from "../data/pageMeta.json";
 const meta = pageMeta["/"];
 
 export default function Index() {
-  const spotlight = featuredProjects.find((p) => p.id === "examshield");
-
   return (
     <Layout>
       <SEO
@@ -35,7 +30,7 @@ export default function Index() {
       />
 
       {/* ── 1. HERO ──────────────────────────────────────────── */}
-      <section style={{ padding: "112px 24px 96px" }}>
+      <section style={{ padding: "104px 24px 112px", position: "relative" }}>
         <div className="container hero-grid" style={{ display: "grid", gridTemplateColumns: "1.05fr 0.95fr", gap: 56, alignItems: "center" }}>
           <Reveal>
             <span className="eyebrow">Software Engineering & Digital Product Studio</span>
@@ -49,7 +44,7 @@ export default function Index() {
                 letterSpacing: "-0.02em",
               }}
             >
-              Digital Products Built For <span className="text-blue-lg">Real Business Growth.</span>
+              Digital Products Built For <span className="text-gradient">Real Business Growth.</span>
             </h1>
             <p style={{ fontSize: "1.1rem", color: "var(--muted)", lineHeight: 1.7, marginBottom: 32, maxWidth: 520 }}>
               Brainlink Softwares helps businesses and ambitious founders build scalable software, modern websites,
@@ -67,9 +62,9 @@ export default function Index() {
               Strategy, design, development and technical support under one roof.
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 20 }}>
-              <span className="badge badge-primary badge-outline" style={{ padding: "12px 12px" }}>MSME Registered</span>
-              <span className="badge badge-partner" style={{ padding: "12px 12px" }}>Tech Partner of Code ACE</span>
-              <span className="badge badge-primary badge-outline" style={{ padding: "12px 12px" }}>Makers of ExamShield</span>
+              <span className="trust-chip"><BadgeCheck size={14} style={{ color: "var(--accent)" }} aria-hidden="true" /> MSME Registered</span>
+              <span className="trust-chip"><Layers size={14} style={{ color: "var(--blue)" }} aria-hidden="true" /> Web · Mobile · SaaS</span>
+              <span className="trust-chip"><MapPin size={14} style={{ color: "var(--accent)" }} aria-hidden="true" /> Moradabad & Greater Noida</span>
             </div>
           </Reveal>
 
@@ -79,25 +74,7 @@ export default function Index() {
         </div>
       </section>
 
-      {/* ── 2. SELECTED CLIENT WORK ──────────────────────────── */}
-      <section className="section" style={{ background: "var(--bg-card2)", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)" }}>
-        <div className="container">
-          <SectionHeading
-            label="Our Work"
-            title="Selected Work"
-            subtitle="Client projects, a technology partnership and our own product — shown honestly, without an inflated client count."
-          />
-          <StaggerGroup style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 28 }}>
-            {featuredProjects.map((project) => (
-              <StaggerItem key={project.id}>
-                <ProjectCard project={project} />
-              </StaggerItem>
-            ))}
-          </StaggerGroup>
-        </div>
-      </section>
-
-      {/* ── 3. SERVICES ───────────────────────────────────────── */}
+      {/* ── 2. SERVICES ───────────────────────────────────────── */}
       <section className="section" id="services">
         <div className="container">
           <SectionHeading
@@ -120,50 +97,24 @@ export default function Index() {
         </div>
       </section>
 
-      {/* ── 4. SPOTLIGHT: EXAMSHIELD (OUR OWN PRODUCT) ──────── */}
-      {spotlight && (
-        <section className="section">
-          <div className="container">
-            <div className="editorial-grid editorial-grid-reverse" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 56, alignItems: "center" }}>
-              <Reveal className="editorial-visual-first" style={{ position: "relative" }}>
-                <BrowserMockup accent="var(--accent)" style={{ maxWidth: 420, margin: "0 auto" }} />
-                <PhoneMockup accent="var(--blue)" style={{ position: "absolute", bottom: -20, left: "8%" }} />
-              </Reveal>
-              <Reveal delay={0.1}>
-                <span className="eyebrow">Our Own Product</span>
-                <h2 className="section-title">{spotlight.headline}</h2>
-                <p style={{ color: "var(--muted)", fontSize: "1rem", lineHeight: 1.75, marginBottom: 24 }}>
-                  {spotlight.shortDescription}
-                </p>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 28 }}>
-                  {spotlight.services.map((s) => (
-                    <span key={s} className="badge badge-ghost" style={{ padding: "12px 12px", border: "1px solid var(--border)", background: "var(--bg-card2)", color: "var(--text)" }}>{s}</span>
-                  ))}
-                </div>
-                <Link to={`/work#${spotlight.id}`} className="btn btn-outline btn-primary" style={{ fontSize: "0.9rem" }}>
-                  Explore ExamShield <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-              </Reveal>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ── 5. HOW WE WORK ───────────────────────────────────── */}
-      <section className="section" style={{ background: "var(--bg-card2)", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)" }}>
+      {/* ── 3. HOW WE WORK ───────────────────────────────────── */}
+      <section className="section band">
         <div className="container">
           <SectionHeading label="Our Process" title="How We Work" subtitle="A clear, proven process — so you always know what's happening next." />
           <ProcessSteps steps={processSteps} />
         </div>
       </section>
 
-      {/* ── 6. WHY BRAINLINK SOFTWARES ───────────────────────── */}
+      {/* ── 4. WHY BRAINLINK SOFTWARES ───────────────────────── */}
       <section className="section">
         <div className="container">
           <SectionHeading label="Why Brainlink Softwares" title="What You Can Expect Working With Us" />
-          <StaggerGroup style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 40 }}>
-            {whyBrainlink.map((w) => (
-              <StaggerItem key={w.title}>
+          <StaggerGroup style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
+            {whyBrainlink.map((w, i) => (
+              <StaggerItem key={w.title} className="card" style={{ height: "100%" }}>
+                <span className="text-gradient" style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "0.85rem", letterSpacing: "0.08em", display: "block", marginBottom: 14 }}>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
                 <h3 style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "1.15rem", color: "var(--text)", marginBottom: 8 }}>{w.title}</h3>
                 <p style={{ fontSize: "0.9rem", color: "var(--muted)", lineHeight: 1.7 }}>{w.desc}</p>
               </StaggerItem>
@@ -172,19 +123,19 @@ export default function Index() {
         </div>
       </section>
 
-      {/* ── 7. TECHNOLOGY STACK ──────────────────────────────── */}
-      <section className="section" style={{ background: "var(--bg-card2)", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)" }}>
+      {/* ── 5. TECHNOLOGY STACK ──────────────────────────────── */}
+      <section className="section band">
         <div className="container">
           <SectionHeading
             label="Our Stack"
             title="Technologies We Build With"
-            subtitle="The stack behind ExamShield, Code ACE and this website — tools we run in production, not a wish list."
+            subtitle="Tools we run in production every day — not a wish list."
           />
           <TechStack modules={techModules} />
         </div>
       </section>
 
-      {/* ── 8. CAREERS AND INTERNSHIPS ───────────────────────── */}
+      {/* ── 6. CAREERS AND INTERNSHIPS ───────────────────────── */}
       <section className="section" id="careers">
         <div className="container">
           <SectionHeading
@@ -214,23 +165,29 @@ export default function Index() {
         </div>
       </section>
 
-      {/* ── 9. FINAL CTA ─────────────────────────────────────── */}
-      <section style={{ padding: "96px 24px", textAlign: "center", background: "var(--accent-soft)", borderTop: "1px solid var(--border)" }}>
+      {/* ── 7. FINAL CTA ─────────────────────────────────────── */}
+      <section style={{ padding: "40px 24px 112px" }}>
         <div className="container">
           <Reveal>
-            <h2 style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "clamp(2rem, 4.5vw, 3rem)", color: "var(--text)", marginBottom: 16 }}>
-              Have A Digital Product In Mind?
-            </h2>
-            <p style={{ color: "var(--muted)", fontSize: "1rem", marginBottom: 36, lineHeight: 1.75, maxWidth: 480, margin: "0 auto 36px" }}>
-              Let's discuss your idea and create a practical plan to design, develop and launch it.
-            </p>
-            <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
-              <Link to="/contact" className="btn btn-primary" style={{ fontSize: "0.95rem", padding: "13px 28px" }}>
-                <Phone size={16} aria-hidden="true" /> Start A Project
-              </Link>
-              <a href={siteConfig.whatsappHref()} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp" style={{ fontSize: "0.95rem", padding: "13px 28px" }}>
-                <WhatsAppIcon width={17} height={17} /> Chat On WhatsApp
-              </a>
+            <div className="glass-panel" style={{ padding: "72px 32px", textAlign: "center" }}>
+              <span className="hero-orb" style={{ inset: "-40% 20%", opacity: 0.35 }} aria-hidden="true" />
+              <div style={{ position: "relative" }}>
+                <span className="eyebrow">Let's Build</span>
+                <h2 style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "clamp(2rem, 4.5vw, 3.2rem)", color: "var(--text)", marginBottom: 16 }}>
+                  Have A Digital Product <span className="text-gradient">In Mind?</span>
+                </h2>
+                <p style={{ color: "var(--muted)", fontSize: "1rem", lineHeight: 1.75, maxWidth: 480, margin: "0 auto 36px" }}>
+                  Let's discuss your idea and create a practical plan to design, develop and launch it.
+                </p>
+                <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
+                  <Link to="/contact" className="btn btn-primary" style={{ fontSize: "0.95rem", padding: "13px 28px" }}>
+                    <Phone size={16} aria-hidden="true" /> Start A Project
+                  </Link>
+                  <a href={siteConfig.whatsappHref()} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp" style={{ fontSize: "0.95rem", padding: "13px 28px" }}>
+                    <WhatsAppIcon width={17} height={17} /> Chat On WhatsApp
+                  </a>
+                </div>
+              </div>
             </div>
           </Reveal>
         </div>
@@ -239,8 +196,7 @@ export default function Index() {
       <style>{`
         @media (max-width: 900px) {
           .hero-grid, .editorial-grid { grid-template-columns: 1fr !important; }
-          .hero-visual-wrap { order: -1; }
-          .editorial-grid-reverse .editorial-visual-first { order: -1; }
+          .hero-visual-wrap { order: -1; margin-bottom: 24px; }
         }
       `}</style>
     </Layout>

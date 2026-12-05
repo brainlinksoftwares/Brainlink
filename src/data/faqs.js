@@ -1,22 +1,3 @@
-export const pricingFaqs = [
-  {
-    q: "Why don't you publish fixed prices for custom development?",
-    a: "Custom software and SaaS products vary too much in scope, integrations and complexity for a single number to be honest. We'd rather scope your project properly than quote blind and adjust later.",
-  },
-  {
-    q: "What happens after I request an estimate?",
-    a: "We schedule a short discovery call, ask about your goals and constraints, and follow up with a written proposal covering scope, timeline and cost.",
-  },
-  {
-    q: "Are hosting and third-party service costs included?",
-    a: "No. Hosting, domains, payment gateways and other third-party services are billed separately by their providers — we'll tell you upfront what to expect.",
-  },
-  {
-    q: "Can I switch engagement models later?",
-    a: "Yes. It's common to start with a Custom Product build and move to Dedicated Development Support once the product is live.",
-  },
-];
-
 export const servicesFaqs = [
   {
     q: "Do you work with startups as well as established businesses?",

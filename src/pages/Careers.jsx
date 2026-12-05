@@ -108,7 +108,7 @@ export default function Careers() {
       </section>
 
       {/* Who should apply / skills valued / selection process */}
-      <section className="section" style={{ background: "var(--bg-card)", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)" }}>
+      <section className="section band">
         <div className="container who-skills-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 40 }}>
           <Reveal>
             <h2 style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "1.15rem", color: "var(--text)", marginBottom: 18 }}>Who Should Apply</h2>
@@ -150,7 +150,7 @@ export default function Careers() {
       </section>
 
       {/* Application form */}
-      <section className="section" id="apply" style={{ background: "var(--bg-card)", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)" }}>
+      <section className="section band" id="apply">
         <div className="container" style={{ maxWidth: 720 }}>
           <SectionHeading label="Apply" title="Internship Application" subtitle="Openings depend on current availability. Submitting this form does not guarantee an interview or placement." />
 

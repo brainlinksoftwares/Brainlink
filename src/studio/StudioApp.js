@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useLayoutEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -168,6 +168,14 @@ function StudioRoutes() {
 }
 
 export default function StudioApp({ basePath = '/studio' }) {
+  // The public site runs on the dark "brainlink-noir" daisyUI theme; Studio
+  // keeps the original light "brainlink" theme for its daisyUI components.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', 'brainlink');
+    root.style.background = '';
+  }, []);
+
   return (
     <StudioBaseProvider basePath={basePath}>
       <ThemeProvider>

@@ -9,7 +9,6 @@ const ROUTE_HINTS = {
   "/services": { changefreq: "monthly", priority: "0.9" },
   "/blog": { changefreq: "daily", priority: "0.9" },
   "/work": { changefreq: "weekly", priority: "0.8" },
-  "/pricing": { changefreq: "monthly", priority: "0.8" },
   "/contact": { changefreq: "monthly", priority: "0.8" },
   "/careers": { changefreq: "weekly", priority: "0.7" },
   "/privacy-policy": { changefreq: "yearly", priority: "0.3" },

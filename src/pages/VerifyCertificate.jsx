@@ -58,7 +58,7 @@ export default function VerifyCertificate() {
           <Reveal>
             <form
               onSubmit={onSubmit}
-              className="card"
+              className="glass-panel"
               style={{ padding: "36px 32px", display: "flex", flexDirection: "column", gap: 20 }}
               noValidate
             >
@@ -85,7 +85,7 @@ export default function VerifyCertificate() {
                   <p id="certificate-id-error" role="alert" className="field-error-text">{error}</p>
                 ) : (
                   <p id="certificate-id-hint" style={{ fontSize: "0.78rem", color: "var(--muted2)", marginTop: 6 }}>
-                    Example: {CERTIFICATE_FORMAT_EXAMPLE} — the ID printed at the bottom of your certificate or in its QR code.
+                    Format: {CERTIFICATE_FORMAT_EXAMPLE} — enter the ID printed at the bottom of your certificate, or paste the link from its QR code.
                   </p>
                 )}
               </div>
@@ -110,7 +110,7 @@ export default function VerifyCertificate() {
           </Reveal>
 
           <Reveal delay={0.08}>
-            <div style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 28, padding: "16px 18px", background: "var(--bg-card2)", borderRadius: 12, border: "1px solid var(--border)" }}>
+            <div className="glass" style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 28, padding: "16px 18px", borderRadius: 16 }}>
               <ShieldCheck size={18} style={{ color: "var(--accent)", flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
               <p style={{ fontSize: "0.83rem", color: "var(--muted)", lineHeight: 1.65 }}>
                 Verification confirms that the certificate record exists in the official Brainlink Softwares

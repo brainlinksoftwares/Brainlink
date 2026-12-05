@@ -36,6 +36,35 @@ export const portfolioProjects = [
     verified: true,
   },
   {
+    id: "gaon-news",
+    clientName: "Gaon News",
+    projectName: "Gaon News Website",
+    industry: "Digital Media — Local & Regional News",
+    category: "Client Projects",
+    relationship: "Client Project",
+    headline: "A Fast, Readable News Website For Local Stories.",
+    shortDescription:
+      "Brainlink Softwares designed and developed the Gaon News website — a responsive news portal that lets readers browse the latest local and regional stories by category, on any device.",
+    problem:
+      "Gaon News needed its own website to publish local and regional news online, so readers could find the latest stories quickly and the team could post updates without depending only on social media.",
+    approach:
+      "Brainlink Softwares designed a clean, mobile-first news layout with category-based navigation, readable article pages and an SEO-friendly structure so stories can be shared and discovered easily.",
+    outcome:
+      "A responsive news website that gives Gaon News a dedicated home for its reporting and gives readers a simple way to keep up with local news.",
+    services: [
+      "Website Design",
+      "Website Development",
+      "News Portal Layout",
+      "Responsive Frontend Development",
+      "SEO-Friendly Structure",
+    ],
+    technologies: [],
+    projectUrl: null,
+    status: "Client Project",
+    featured: true,
+    verified: true,
+  },
+  {
     id: "code-ace",
     clientName: "Code ACE",
     projectName: "Code ACE Coding Practice & Interview Platform",

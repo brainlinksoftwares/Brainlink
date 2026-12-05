@@ -8,14 +8,17 @@
  * so this single file is a safe source of truth for both runtimes without
  * duplicating the rules).
  *
- * Canonical slug format: BLS-CERT-2026-AUG-001
+ * Canonical slug format: BLS-CERT-<YEAR>-<MON>-<NNN>, e.g. BLS-CERT-2026-AUG-001
+ *
+ * The *_EXAMPLE constants are shown to the public as input placeholders and
+ * format hints, so they must never be a real issued certificate ID.
  */
 
 const VERIFY_PATH_MARKER = "/verify-certificate/";
 
 export const CERTIFICATE_SLUG_PATTERN = /^BLS-CERT-\d{4}-[A-Z]{3}-\d{3,4}$/;
-export const CERTIFICATE_FORMAT_EXAMPLE = "BLS/CERT/2026/AUG-001";
-export const CERTIFICATE_SLUG_EXAMPLE = "BLS-CERT-2026-AUG-001";
+export const CERTIFICATE_FORMAT_EXAMPLE = "BLS/CERT/YYYY/MMM-000";
+export const CERTIFICATE_SLUG_EXAMPLE = "BLS-CERT-YYYY-MMM-000";
 
 /**
  * If given a full verification URL (or bare path), returns just the

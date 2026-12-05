@@ -8,11 +8,13 @@ export function BrowserMockup({ accent = "var(--accent)", rows = 3, style }) {
   return (
     <div
       style={{
-        background: "var(--bg-card)",
-        border: "1px solid var(--border)",
-        borderRadius: 14,
+        background: "var(--glass-strong)",
+        backdropFilter: "var(--blur)",
+        WebkitBackdropFilter: "var(--blur)",
+        border: "1px solid var(--glass-border)",
+        borderRadius: 16,
         overflow: "hidden",
-        boxShadow: "var(--shadow-md)",
+        boxShadow: "var(--glass-highlight), var(--shadow-md)",
         ...style,
       }}
     >
@@ -23,7 +25,7 @@ export function BrowserMockup({ accent = "var(--accent)", rows = 3, style }) {
         <div style={{ flex: 1, height: 16, borderRadius: 5, background: "var(--bg-card)", border: "1px solid var(--border)", marginLeft: 8 }} />
       </div>
       <div style={{ padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ width: "55%", height: 12, borderRadius: 4, background: accent, opacity: 0.85 }} />
+        <div style={{ width: "55%", height: 12, borderRadius: 4, background: accent, opacity: 0.85, boxShadow: `0 0 18px ${accent}` }} />
         <div style={{ width: "80%", height: 8, borderRadius: 4, background: "var(--border)" }} />
         <div style={{ width: "65%", height: 8, borderRadius: 4, background: "var(--border)" }} />
         <div style={{ display: "grid", gridTemplateColumns: `repeat(${rows}, 1fr)`, gap: 10, marginTop: 6 }}>
@@ -45,10 +47,12 @@ export function PhoneMockup({ accent = "var(--accent)", style }) {
     <div
       style={{
         width: 128,
-        background: "var(--bg-card)",
-        border: "1px solid var(--border)",
-        borderRadius: 20,
-        boxShadow: "var(--shadow-md)",
+        background: "var(--glass-strong)",
+        backdropFilter: "var(--blur)",
+        WebkitBackdropFilter: "var(--blur)",
+        border: "1px solid var(--glass-border)",
+        borderRadius: 22,
+        boxShadow: "var(--glass-highlight), var(--shadow-md)",
         padding: 8,
         ...style,
       }}

@@ -58,7 +58,7 @@ export default function ProjectCard({ project, detailed = false }) {
           ))}
         </div>
 
-        {detailed && (
+        {detailed && project.technologies?.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {project.technologies.map((t) => (
               <span key={t} className="badge badge-outline" style={{ fontSize: "0.7rem", color: "var(--muted)", borderColor: "var(--border)" }}>{t}</span>

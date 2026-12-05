@@ -12,7 +12,6 @@ const Index = lazy(() => import("./pages/Index"));
 const Services = lazy(() => import("./pages/Services"));
 const Work = lazy(() => import("./pages/Work"));
 const About = lazy(() => import("./pages/About"));
-const Pricing = lazy(() => import("./pages/Pricing"));
 const Careers = lazy(() => import("./pages/Careers"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Privacy = lazy(() => import("./pages/Privacy"));
@@ -131,7 +130,6 @@ function AnimatedRoutes() {
             <Route path="/services" element={<Services />} />
             <Route path="/work" element={<Work />} />
             <Route path="/about" element={<About />} />
-            <Route path="/pricing" element={<Pricing />} />
             <Route path="/careers" element={<Careers />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/blog" element={<BlogList />} />
@@ -146,7 +144,8 @@ function AnimatedRoutes() {
 
             {/* Legacy URLs kept working via redirect, not a hard 404 */}
             <Route path="/service" element={<Navigate to="/services" replace />} />
-            <Route path="/plans" element={<Navigate to="/pricing" replace />} />
+            <Route path="/pricing" element={<Navigate to="/contact" replace />} />
+            <Route path="/plans" element={<Navigate to="/contact" replace />} />
             <Route path="/team" element={<Navigate to="/about" replace />} />
 
             <Route path="*" element={<NotFound />} />

@@ -47,7 +47,7 @@ export default function About() {
       </section>
 
       {/* Mission / Vision */}
-      <section className="section" style={{ background: "var(--bg-card)", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)" }}>
+      <section className="section band">
         <div className="container">
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }} className="mv-grid">
             <Reveal className="card" style={{ padding: 36 }}>
@@ -90,7 +90,7 @@ export default function About() {
       </section>
 
       {/* Engineering philosophy + how we work */}
-      <section className="section" style={{ background: "var(--bg-card)", borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)" }}>
+      <section className="section band">
         <div className="container philosophy-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 56 }}>
           <Reveal>
             <span className="eyebrow">Engineering Philosophy</span>
@@ -123,13 +123,14 @@ export default function About() {
       </section>
 
       {/* Location */}
-      <section className="section" style={{ background: "var(--bg-card)", borderTop: "1px solid var(--border)" }}>
+      <section className="section band">
         <div className="container" style={{ textAlign: "center", maxWidth: 560 }}>
           <MapPin size={26} style={{ color: "var(--accent)", marginBottom: 16 }} aria-hidden="true" />
           <h2 className="section-title" style={{ fontSize: "1.5rem" }}>Where We Work</h2>
           <p style={{ color: "var(--muted)", fontSize: "0.95rem", lineHeight: 1.85, marginBottom: 8 }}>
-            Based in {siteConfig.address}. We work remotely with clients across India and take on select engagements
-            beyond, depending on time zone overlap and project fit.
+            Our head office is at {siteConfig.offices[0].address}, with a remote office at{" "}
+            {siteConfig.offices[1].address}. We work remotely with clients across India and take on select
+            engagements beyond, depending on time zone overlap and project fit.
           </p>
         </div>
       </section>

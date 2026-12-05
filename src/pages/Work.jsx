@@ -26,7 +26,7 @@ export default function Work() {
       <PageHero
         label="Case Studies"
         title="Our Work"
-        subtitle="Client projects, our technology partnership with Code ACE and ExamShield — our own product. Verified work only, no invented clients or metrics."
+        subtitle="Client projects including Om Pictures and Gaon News, our technology partnership with Code ACE, and ExamShield — our own product. Verified work only, no invented clients or metrics."
       />
 
       <section className="section">
@@ -63,7 +63,7 @@ export default function Work() {
         </div>
       </section>
 
-      <section style={{ background: "var(--bg-card)", borderTop: "1px solid var(--border)", padding: "80px 24px", textAlign: "center" }}>
+      <section className="band" style={{ padding: "96px 24px", textAlign: "center" }}>
         <div className="container">
           <h2 style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "clamp(1.6rem,4vw,2.4rem)", color: "var(--text)", marginBottom: 14 }}>
             Want to be our next case study?

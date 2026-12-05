@@ -131,7 +131,7 @@ export default function Services() {
       })}
 
       {/* Engagement models */}
-      <section className="section" style={{ background: "var(--bg-card)", borderTop: "1px solid var(--border)" }}>
+      <section className="section band">
         <div className="container">
           <SectionHeading label="How We Engage" title="Engagement Models" subtitle="Different projects need different structures — here's how work with Brainlink Softwares is typically set up." />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 20 }}>
@@ -143,8 +143,8 @@ export default function Services() {
             ))}
           </div>
           <div style={{ textAlign: "center", marginTop: 40 }}>
-            <Link to="/pricing" className="btn btn-outline btn-primary" style={{ fontSize: "0.9rem" }}>
-              See Pricing & Engagement Details <ArrowRight size={15} aria-hidden="true" />
+            <Link to="/contact" className="btn btn-outline btn-primary" style={{ fontSize: "0.9rem" }}>
+              Discuss Your Project <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -159,7 +159,7 @@ export default function Services() {
       </section>
 
       {/* CTA */}
-      <section style={{ background: "var(--bg-card)", borderTop: "1px solid var(--border)", padding: "80px 24px", textAlign: "center" }}>
+      <section className="band" style={{ padding: "96px 24px", textAlign: "center" }}>
         <div className="container">
           <h2 style={{ fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: "clamp(1.8rem,4vw,2.8rem)", color: "var(--text)", marginBottom: 16, letterSpacing: "-0.02em" }}>
             Not sure where to start?

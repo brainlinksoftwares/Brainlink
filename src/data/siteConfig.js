@@ -7,12 +7,23 @@ export const siteConfig = {
   name: "Brainlink Softwares",
   domain: "brainlink.in",
   email: "team.brainlink@gmail.com",
-  phone: "+91-94123-30177",
-  phoneHref: "tel:+919412330177",
+  phone: "+91 81262 80200",
+  phoneHref: "tel:+918126280200",
   whatsappNumber: "918126280200",
   whatsappHref: (text = "Hi, Brainlink Softwares") =>
     `https://wa.me/918126280200?text=${encodeURIComponent(text)}`,
-  address: "Meena Market Road, Kanth, Moradabad (244501), Uttar Pradesh",
+  // Registered / head office. Kept as a single string for short mentions.
+  address: "Ward 10, Prithviganj, Meena Market Road, Kanth, Distt. Moradabad, Uttar Pradesh 244501",
+  offices: [
+    {
+      label: "Head Office",
+      address: "Ward 10, Prithviganj, Meena Market Road, Kanth, Distt. Moradabad, Uttar Pradesh 244501",
+    },
+    {
+      label: "Remote Office",
+      address: "Knowledge Park 2, Greater Noida, Uttar Pradesh",
+    },
+  ],
   msmeUdyam: "UDYAM-UP-59-0113622",
   hours: {
     weekdays: "Mon – Sat: 10:00 AM – 7:00 PM IST",

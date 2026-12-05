@@ -13,7 +13,7 @@ export const techCategories = [
 
 export const techModules = [
   { name: "React", category: "Frontend", note: "Interactive interfaces across every product we ship." },
-  { name: "Vite", category: "Frontend", note: "Fast builds for ExamShield and Code ACE." },
+  { name: "Vite", category: "Frontend", note: "Fast development builds and lean production bundles." },
   { name: "Tailwind CSS + daisyUI", category: "Frontend", note: "Consistent, themeable UI components." },
   { name: "Framer Motion", category: "Frontend", note: "Purposeful motion and page transitions." },
   { name: "Monaco Editor", category: "Frontend", note: "In-browser code editing for coding assessments." },
@@ -28,8 +28,8 @@ export const techModules = [
   { name: "Redis", category: "Data", note: "Caching and short-lived state." },
   { name: "Cloudinary", category: "Data", note: "Image and video storage and delivery." },
 
-  { name: "Google Gemini", category: "AI", note: "AI coding help and interview practice in Code ACE." },
-  { name: "Claude (Anthropic)", category: "AI", note: "AI-assisted features in ExamShield." },
+  { name: "Google Gemini", category: "AI", note: "AI assistance, content generation and conversational features." },
+  { name: "Claude (Anthropic)", category: "AI", note: "AI-assisted product features and workflows." },
   { name: "TensorFlow.js", category: "AI", note: "On-device face and object detection for proctoring." },
 
   { name: "Docker", category: "Infrastructure", note: "Containerised services and deployments." },

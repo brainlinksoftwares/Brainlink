@@ -11,18 +11,13 @@
   },
   "/work": {
     "title": "Our Work — Case Studies",
-    "description": "Verified work from Brainlink Softwares: the Om Pictures website, Code ACE (as technology partner) and ExamShield, our own proctored assessment platform — with problem, approach and outcome for each.",
+    "description": "Verified work from Brainlink Softwares: the Om Pictures and Gaon News websites, Code ACE (as technology partner) and ExamShield, our own proctored assessment platform — with problem, approach and outcome for each.",
     "image": "/og/work.jpg"
   },
   "/about": {
     "title": "About Us",
     "description": "Brainlink Softwares is an MSME-registered software engineering studio in Uttar Pradesh, building scalable digital products through direct, transparent collaboration.",
     "image": "/og/about.jpg"
-  },
-  "/pricing": {
-    "title": "Pricing & Engagement Models",
-    "description": "Transparent engagement models for software development — starter websites, custom product development, dedicated development support, and enterprise solutions.",
-    "image": "/og/pricing.jpg"
   },
   "/careers": {
     "title": "Careers & Internships",

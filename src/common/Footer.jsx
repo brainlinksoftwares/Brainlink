@@ -13,7 +13,6 @@ const linkGroups = [
       { l: "Home", h: "/" },
       { l: "Services", h: "/services" },
       { l: "Work", h: "/work" },
-      { l: "Pricing", h: "/pricing" },
       { l: "Insights", h: "/blog" },
     ],
   },
@@ -48,7 +47,7 @@ export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer style={{ background: "var(--bg-card2)", borderTop: "1px solid var(--border)" }}>
+    <footer style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.015), rgba(45,212,191,0.04))", borderTop: "1px solid var(--glass-border)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", overflow: "hidden" }}>
       <div className="container" style={{ padding: "64px 24px 32px" }}>
         <div style={{ display: "grid", gridTemplateColumns: "1.6fr 0.8fr 0.8fr 1.3fr", gap: 40, marginBottom: 48 }} className="footer-cols">
 
@@ -56,7 +55,7 @@ export default function Footer() {
             <Link to="/" style={{ display: "inline-flex", alignItems: "center", gap: 9, textDecoration: "none", marginBottom: 16 }}>
               <span className="brand-mark"><img src={logo} alt="" style={{ height: 22, width: 22, objectFit: "contain" }} /></span>
               <span style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "0.95rem", color: "var(--text)" }}>
-                Brainlink <span className="text-blue">Softwares</span>
+                Brainlink <span className="text-gradient">Softwares</span>
               </span>
             </Link>
             <p style={{ fontSize: "0.875rem", color: "var(--muted)", lineHeight: 1.7, maxWidth: 300, marginBottom: 24 }}>
@@ -72,7 +71,7 @@ export default function Footer() {
                   rel="noopener noreferrer"
                   aria-label={label}
                   className="btn btn-ghost btn-square btn-sm"
-                  style={{ border: "1px solid var(--border)", background: "var(--bg-card)", color: "var(--muted)" }}
+                  style={{ border: "1px solid var(--glass-border)", background: "var(--bg-card)", color: "var(--muted)", borderRadius: 10 }}
                 >
                   <Icon width={15} height={15} />
                 </a>
@@ -120,9 +119,15 @@ export default function Footer() {
               >
                 <WhatsAppIcon width={15} height={15} /> WhatsApp Us
               </a>
-              <p style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: "0.8rem", color: "var(--muted2)", lineHeight: 1.5 }}>
-                <MapPin size={15} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" /> {siteConfig.address}
-              </p>
+              {siteConfig.offices.map((office) => (
+                <div key={office.label} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: "0.8rem", color: "var(--muted2)", lineHeight: 1.55 }}>
+                  <MapPin size={15} style={{ flexShrink: 0, marginTop: 2, color: "var(--accent)" }} aria-hidden="true" />
+                  <address style={{ fontStyle: "normal" }}>
+                    <span style={{ display: "block", fontWeight: 700, color: "var(--muted)", fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>{office.label}</span>
+                    {office.address}
+                  </address>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -163,6 +168,8 @@ export default function Footer() {
           </div>
         </div>
       </div>
+
+      <div className="footer-wordmark" aria-hidden="true">BRAINLINK</div>
 
       <style>{`
         .footer-link {

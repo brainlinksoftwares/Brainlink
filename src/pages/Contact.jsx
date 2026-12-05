@@ -82,11 +82,11 @@ export default function Contact() {
 
       <PageHero
         label="Contact Us"
-        title={<>Let's Talk About Your <span style={{ color: "var(--accent)" }}>Project</span></>}
+        title={<>Let's Talk About Your <span className="text-gradient">Project</span></>}
         subtitle="Tell us what you need and we'll come back within 24 hours with a clear plan — no jargon, no pressure."
       />
 
-      <section className="section" style={{ paddingTop: 48, borderTop: "1px solid var(--border)" }}>
+      <section className="section" style={{ paddingTop: 56 }}>
         <div className="container">
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 56, alignItems: "start" }} className="contact-grid">
 
@@ -102,19 +102,19 @@ export default function Contact() {
               {[
                 { icon: Phone, label: "Phone", val: siteConfig.phone, href: siteConfig.phoneHref },
                 { icon: Mail, label: "Email", val: siteConfig.email, href: `mailto:${siteConfig.email}` },
-                { icon: MapPin, label: "Location", val: siteConfig.address, href: null },
+                ...siteConfig.offices.map((o) => ({ icon: MapPin, label: o.label, val: o.address, href: null })),
               ].map((item) => {
                 const Icon = item.icon;
                 return (
                   <div key={item.label} style={{ display: "flex", gap: 16, alignItems: "flex-start", marginBottom: 24 }}>
-                    <div style={{ width: 42, height: 42, background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      <Icon size={18} style={{ color: "var(--text)" }} aria-hidden="true" />
+                    <div style={{ width: 44, height: 44, background: "var(--accent-soft)", border: "1px solid rgba(var(--accent-rgb),0.3)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxShadow: "0 0 24px -8px rgba(var(--accent-rgb),0.7)" }}>
+                      <Icon size={18} style={{ color: "var(--accent)" }} aria-hidden="true" />
                     </div>
                     <div>
                       <p style={{ fontFamily: "var(--font-heading)", fontSize: "0.75rem", fontWeight: 600, color: "var(--muted2)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4 }}>{item.label}</p>
                       {item.href
                         ? <a href={item.href} style={{ fontSize: "0.875rem", color: "var(--text)", textDecoration: "none" }}>{item.val}</a>
-                        : <span style={{ fontSize: "0.875rem", color: "var(--text)" }}>{item.val}</span>}
+                        : <address style={{ fontStyle: "normal", fontSize: "0.875rem", color: "var(--text)", lineHeight: 1.6 }}>{item.val}</address>}
                     </div>
                   </div>
                 );
@@ -124,7 +124,7 @@ export default function Contact() {
                 <WhatsAppIcon width={17} height={17} /> Chat on WhatsApp
               </a>
 
-              <div style={{ marginTop: 28, padding: "18px 20px", background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 10 }}>
+              <div className="glass" style={{ marginTop: 28, padding: "18px 20px", borderRadius: 16 }}>
                 <p style={{ fontFamily: "var(--font-heading)", fontSize: "0.75rem", fontWeight: 600, color: "var(--muted2)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>Working Hours</p>
                 <p style={{ fontSize: "0.875rem", color: "var(--muted)", lineHeight: 1.7 }}>{siteConfig.hours.weekdays}</p>
                 <p style={{ fontSize: "0.875rem", color: "var(--muted)" }}>{siteConfig.hours.weekend}</p>
@@ -132,7 +132,7 @@ export default function Contact() {
             </div>
 
             {/* Right — form */}
-            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 16, padding: "40px 36px" }}>
+            <div className="glass-panel contact-form-panel" style={{ padding: "40px 36px" }}>
               <h3 style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "1.15rem", color: "var(--text)", marginBottom: 28 }}>Tell Us About Your Project</h3>
 
               <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -240,6 +240,7 @@ export default function Contact() {
         @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
         @media (max-width:768px) {
           .contact-grid, .form-row-2 { grid-template-columns:1fr !important; }
+          .contact-form-panel { padding: 28px 20px !important; }
         }
       `}</style>
     </Layout>

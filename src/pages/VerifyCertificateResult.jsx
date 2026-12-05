@@ -126,7 +126,7 @@ export default function VerifyCertificateResult() {
         noindex
       />
 
-      <div style={{ minHeight: "70vh", padding: "128px 24px 80px", background: "var(--bg-card2)" }}>
+      <div style={{ minHeight: "70vh", padding: "128px 24px 80px" }}>
         <div className="container" style={{ maxWidth: 640 }}>
 
           {state.phase === "loading" && (
@@ -148,7 +148,7 @@ export default function VerifyCertificateResult() {
               >
                 <p style={{ marginBottom: 10 }}>The certificate ID or link you used isn't in a recognized format.</p>
                 <p>
-                  Correct format example: <br />
+                  Correct format: <br />
                   <code style={{ fontFamily: "var(--font-heading)", color: "var(--text)", fontWeight: 600 }}>{CERTIFICATE_FORMAT_EXAMPLE}</code>
                 </p>
               </CenteredMessage>

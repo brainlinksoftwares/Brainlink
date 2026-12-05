@@ -14,9 +14,36 @@ module.exports = {
   },
   plugins: [require("daisyui")],
   daisyui: {
-    // Teal + Dodger Blue on white Brainlink theme. The public site's CSS
-    // variables (src/index.css) mirror it. No gradients anywhere.
+    // "brainlink-noir" — black + teal glass theme for the public website.
+    // "brainlink"      — original light theme, still used by Studio (admin).
+    // The public site's CSS variables (src/index.css) mirror these.
     themes: [
+      {
+        "brainlink-noir": {
+          primary: "#2DD4BF",
+          "primary-content": "#022C27",
+          secondary: "#22D3EE",
+          "secondary-content": "#062A33",
+          accent: "#5EEAD4",
+          "accent-content": "#022C27",
+          neutral: "#0B1416",
+          "neutral-content": "#E6F2F1",
+          "base-100": "#05090A",
+          "base-200": "#0A1214",
+          "base-300": "#14262A",
+          "base-content": "#E6F2F1",
+          info: "#22D3EE",
+          success: "#34D399",
+          warning: "#FBBF24",
+          error: "#F87171",
+          "--rounded-box": "1.25rem",
+          "--rounded-btn": "0.75rem",
+          "--rounded-badge": "999px",
+          "--animation-btn": "0.15s",
+          "--btn-focus-scale": "0.98",
+          "--border-btn": "1px",
+        },
+      },
       {
         brainlink: {
           primary: "#0F766E",
