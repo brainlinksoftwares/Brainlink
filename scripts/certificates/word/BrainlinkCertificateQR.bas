@@ -3,7 +3,7 @@ Attribute VB_Name = "BrainlinkCertificateQR"
 '
 ' Macro: InsertVerificationQR
 '   1. Finds the credential ID typed in the open certificate
-'      (e.g. BLS-CERT-INT-SEP261001), or asks for it.
+'      (e.g. BLS-CERT-INT-K7Q4-M9XD-H), or asks for it.
 '   2. Builds the link https://www.brainlink.in/verify-certificate/<ID>
 '   3. Puts a QR code for that link where the certificate's QR code is
 '      (replacing the old one), or at the cursor if there is none.
@@ -19,8 +19,8 @@ Option Explicit
 
 Private Const VERIFY_BASE As String = "https://www.brainlink.in/verify-certificate/"
 Private Const QR_SCALE As Long = 60      ' QR size in percent (60 = about 2.4 cm)
-Private Const ID_PATTERN As String = "BLS-CERT-INT-(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\d{6,8}"
-Private Const LEGACY_PATTERN As String = "BLS-CERT-\d{4}-[A-Z]{3}-\d{3,4}"
+Private Const ID_PATTERN As String = "BLS-CERT-INT-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]"
+Private Const LEGACY_PATTERN As String = "BLS-CERT-(\d{4}-[A-Z]{3}-\d{3,4}|INT-[A-Z]{3}\d{6,8})"
 
 Public Sub InsertVerificationQR()
     Dim doc As Document
@@ -110,7 +110,7 @@ End Function
 Private Function AskForCredentialId(defaultId As String, Optional note As String = "") As String
     Dim prompt As String, answer As String
     prompt = IIf(note = "", "", note & vbCrLf & vbCrLf) & _
-             "Enter the credential ID for this certificate" & vbCrLf & "(e.g. BLS-CERT-INT-SEP261001):"
+             "Enter the credential ID for this certificate" & vbCrLf & "(e.g. BLS-CERT-INT-K7Q4-M9XD-H):"
     Do
         answer = InputBox(prompt, "Brainlink QR", defaultId)
         If answer = "" Then Exit Function ' cancelled
@@ -120,7 +120,7 @@ Private Function AskForCredentialId(defaultId As String, Optional note As String
             Exit Function
         End If
         MsgBox """" & answer & """ is not a valid credential ID." & vbCrLf & _
-               "Format: BLS-CERT-INT-MMMYYNNNN, e.g. BLS-CERT-INT-SEP261001", vbExclamation, "Brainlink QR"
+               "Format: BLS-CERT-INT-XXXX-XXXX-X, e.g. BLS-CERT-INT-K7Q4-M9XD-H", vbExclamation, "Brainlink QR"
         defaultId = answer
     Loop
 End Function

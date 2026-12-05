@@ -39,53 +39,8 @@ function RouteFallback() {
 
 function StudioFallback() {
   return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: '#090B10',
-      color: '#F5F7FA',
-      fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, sans-serif"
-    }}>
-      <div style={{
-        width: 40,
-        height: 40,
-        borderRadius: 10,
-        background: '#315CFF',
-        color: '#FFFFFF',
-        fontWeight: 700,
-        fontSize: 14,
-        letterSpacing: '0.04em',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        boxShadow: '0 8px 24px rgba(49,92,255,0.28)',
-        marginBottom: 16
-      }}>
-        BS
-      </div>
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        fontSize: 13,
-        fontWeight: 500,
-        color: '#8893A6',
-        letterSpacing: '0.02em'
-      }}>
-        <div style={{
-          width: 14,
-          height: 14,
-          borderRadius: '50%',
-          border: '2px solid #315CFF',
-          borderTopColor: 'transparent',
-          animation: 'spin 0.8s linear infinite'
-        }} />
-        <span>Initializing Brainlink Studio...</span>
-      </div>
-      <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#05090A", color: "#9DB2B0", fontFamily: "Manrope, system-ui, sans-serif", fontSize: 14 }}>
+      Loading Brainlink Studio…
     </div>
   );
 }
@@ -98,12 +53,9 @@ function AnimatedRoutes() {
   );
 
   if (isStudioDomain) {
-    // Break out of any infinite /dashboard/dashboard or /studio prefixes on the studio subdomain
-    if (location.pathname.includes('/dashboard/dashboard') || location.pathname.startsWith('/studio')) {
-      const cleanSubPath = location.pathname
-        .replace(/^\/studio\/?/, '/')
-        .replace(/(\/dashboard)+/g, '/dashboard');
-      return <Navigate to={cleanSubPath || '/dashboard'} replace />;
+    // On the subdomain Studio lives at "/", so drop a stray "/studio" prefix.
+    if (location.pathname.startsWith('/studio')) {
+      return <Navigate to={location.pathname.replace(/^\/studio\/?/, '/')} replace />;
     }
 
     return (
@@ -113,12 +65,6 @@ function AnimatedRoutes() {
         </Routes>
       </Suspense>
     );
-  }
-
-  // On main domain (brainlink.in), sanitize any dashboard looping under /studio
-  if (location.pathname.includes('/dashboard/dashboard')) {
-    const cleanMainPath = location.pathname.replace(/(\/dashboard)+/g, '/dashboard');
-    return <Navigate to={cleanMainPath} replace />;
   }
 
   return (

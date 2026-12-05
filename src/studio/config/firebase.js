@@ -1,11 +1,7 @@
+// Firebase is used only for Google sign-in to Brainlink Studio.
+// (These web config values are public by design; access is enforced server-side.)
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import {
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-} from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
   apiKey:
@@ -43,14 +39,9 @@ const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 
-// Enable persistent multi-tab local caching for blazing fast offline/instant queries
-export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({
-    tabManager: persistentMultipleTabManager(),
-  }),
-});
-
-export const storage = getStorage(app);
+// Studio signs in with Google only. Always show the account chooser so a
+// person with several Google accounts picks the authorized one.
 export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export default app;
