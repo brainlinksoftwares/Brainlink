@@ -35,29 +35,6 @@ export default function ProjectCard({ project, detailed = false }) {
 
         <p style={{ fontSize: "0.9rem", color: "var(--muted)", lineHeight: 1.65 }}>{project.shortDescription}</p>
 
-        {detailed && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 16, paddingTop: 4 }}>
-            {[
-              { l: "Challenge", v: project.problem },
-              { l: "Approach", v: project.approach },
-              { l: "Outcome", v: project.outcome },
-            ].map((row) => (
-              <div key={row.l} style={{ background: "var(--bg-card2)", border: "1px solid var(--border)", borderRadius: 12, padding: 14 }}>
-                <p style={{ fontFamily: "var(--font-heading)", fontSize: "0.68rem", fontWeight: 700, color: "var(--accent)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>
-                  {row.l}
-                </p>
-                <p style={{ fontSize: "0.82rem", color: "var(--muted)", lineHeight: 1.6 }}>{row.v}</p>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-          {(detailed ? project.services : project.services.slice(0, 3)).map((s) => (
-            <span key={s} className="badge badge-ghost" style={{ fontSize: "0.72rem", padding: "10px 10px", border: "1px solid var(--border)", background: "var(--bg-card2)", color: "var(--text)" }}>{s}</span>
-          ))}
-        </div>
-
         {detailed && project.technologies?.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {project.technologies.map((t) => (
