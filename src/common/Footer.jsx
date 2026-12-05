@@ -52,11 +52,8 @@ export default function Footer() {
         <div style={{ display: "grid", gridTemplateColumns: "1.6fr 0.8fr 0.8fr 1.3fr", gap: 40, marginBottom: 48 }} className="footer-cols">
 
           <div className="footer-brand">
-            <Link to="/" style={{ display: "inline-flex", alignItems: "center", gap: 9, textDecoration: "none", marginBottom: 16 }}>
-              <span className="brand-mark"><img src={logo} alt="" style={{ height: 22, width: 22, objectFit: "contain" }} /></span>
-              <span style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "0.95rem", color: "var(--text)" }}>
-                Brainlink <span className="text-gradient">Softwares</span>
-              </span>
+            <Link to="/" aria-label="Brainlink Softwares — Home" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none", marginBottom: 16 }}>
+              <span className="brand-mark" style={{ width: 46, height: 46, borderRadius: 14 }}><img src={logo} alt="Brainlink Softwares" style={{ height: 32, width: 32, objectFit: "contain" }} /></span>
             </Link>
             <p style={{ fontSize: "0.875rem", color: "var(--muted)", lineHeight: 1.7, maxWidth: 300, marginBottom: 24 }}>
               A software engineering and digital product studio designing and building scalable web, mobile and SaaS

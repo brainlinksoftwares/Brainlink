@@ -238,10 +238,6 @@ h1, h2, h3, h4 {
   border: 1px solid rgba(var(--blue-rgb),0.25);
   flex-shrink: 0;
 }
-.stack-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px dashed var(--border); }
-.stack-item:first-child { border-top: none; padding-top: 0; }
-.stack-item-name { font-family: var(--font-heading); font-weight: 600; font-size: 0.92rem; color: var(--text); }
-.stack-item-note { font-size: 0.8rem; color: var(--muted); line-height: 1.55; }
 
 /* Tailwind preflight is off (Studio relies on that), so give daisyUI
    components the solid border style preflight would normally provide. */

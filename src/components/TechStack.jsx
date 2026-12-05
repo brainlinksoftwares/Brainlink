@@ -31,12 +31,9 @@ export default function TechStack({ modules, categories = techCategories }) {
                 {group.items.length}
               </span>
             </div>
-            <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: 8 }}>
               {group.items.map((tech) => (
-                <li key={tech.name} className="stack-item">
-                  <span className="stack-item-name">{tech.name}</span>
-                  {tech.note && <span className="stack-item-note">{tech.note}</span>}
-                </li>
+                <li key={tech.name} className="tech-pill">{tech.name}</li>
               ))}
             </ul>
           </StaggerItem>

@@ -56,12 +56,9 @@ export default function Header() {
         <div className="site-header-inner">
           <nav aria-label="Primary" className="navbar" style={{ padding: "6px 10px 6px 14px", minHeight: 60 }}>
             <div className="navbar-start" style={{ width: "auto", flex: 1 }}>
-              <Link to="/" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
-                <span className="brand-mark">
-                  <img src={logo} alt="" style={{ height: 24, width: 24, objectFit: "contain" }} />
-                </span>
-                <span style={{ fontFamily: "var(--font-heading)", fontWeight: 700, fontSize: "1.05rem", color: "var(--text)", letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>
-                  Brainlink <span className="text-gradient">Softwares</span>
+              <Link to="/" aria-label="Brainlink Softwares — Home" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
+                <span className="brand-mark" style={{ width: 42, height: 42, borderRadius: 13 }}>
+                  <img src={logo} alt="Brainlink Softwares" style={{ height: 30, width: 30, objectFit: "contain" }} />
                 </span>
               </Link>
             </div>
