@@ -6,7 +6,7 @@
  * caller passes fonts and images as bytes.
  *
  * Design: formal and minimal — ivory page, fine double rule border with small
- * corner diamonds, Outfit for all text and Great Vibes script for the
+ * corner diamonds, Outfit for all text and Playfair Display (serif) for the
  * recipient's name, a vector QR code to that certificate's verification page,
  * and the authorised signatory's stamp (no handwritten signature). Fonts are
  * embedded (subset), so it looks identical on every device.
@@ -69,7 +69,7 @@ const article = (word) => (/^[aeiou]/i.test(String(word || "").trim()) ? "an" : 
  * @param {string} [c.signatoryName]
  * @param {string} [c.signatoryTitle]
  * @param {object} a assets
- * @param {{light,regular,medium,semibold,script}} a.fonts  TTF bytes
+ * @param {{light,regular,medium,semibold,serif}} a.fonts  TTF bytes
  * @param {Uint8Array} a.logo        PNG
  * @param {{bytes: Uint8Array, type: "png"|"jpg"}} [a.stamp]
  * @returns {Promise<Uint8Array>} PDF bytes
@@ -90,8 +90,7 @@ export async function buildCertificatePdf(c, a) {
     regular: await pdf.embedFont(a.fonts.regular, { subset: true }),
     medium: await pdf.embedFont(a.fonts.medium, { subset: true }),
     semibold: await pdf.embedFont(a.fonts.semibold, { subset: true }),
-    // Great Vibes loses glyphs when subset by fontkit, so embed it whole.
-    script: await pdf.embedFont(a.fonts.script, { subset: false }),
+    serif: await pdf.embedFont(a.fonts.serif, { subset: true }),
   };
   const embedImage = (img) => (img.type === "jpg" ? pdf.embedJpg(img.bytes) : pdf.embedPng(img.bytes));
   const logo = await pdf.embedPng(a.logo);
@@ -151,7 +150,7 @@ export async function buildCertificatePdf(c, a) {
 
   /**
    * Draws text centred at cx with the font's kerning applied (pdf-lib itself
-   * ignores kerning, which leaves visible gaps in script fonts). Falls back
+   * ignores kerning, which leaves uneven gaps in display fonts). Falls back
    * to plain drawing if the glyphs don't map 1:1 to characters.
    */
   const drawKerned = (t, { cx, y, font, size, color }) => {
@@ -215,8 +214,8 @@ export async function buildCertificatePdf(c, a) {
   // ── recipient ──
   text("This is to certify that", { x: W / 2, y: H - 232, font: F.light, size: 11.5, color: C.muted, align: "center" });
   const name = String(c.name || "").trim();
-  const nameSize = fit(name, F.script, 600, 50, 26);
-  const nameWidth = drawKerned(name, { cx: W / 2, y: H - 284, font: F.script, size: nameSize, color: C.ink });
+  const nameSize = fit(name, F.serif, 600, 40, 22);
+  const nameWidth = drawKerned(name, { cx: W / 2, y: H - 282, font: F.serif, size: nameSize, color: C.ink });
   const under = Math.max(190, nameWidth / 2 + 24);
   page.drawLine({ start: { x: W / 2 - under, y: H - 298 }, end: { x: W / 2 + under, y: H - 298 }, thickness: 0.6, color: C.hair });
 

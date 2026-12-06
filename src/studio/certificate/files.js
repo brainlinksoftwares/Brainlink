@@ -9,7 +9,7 @@ import outfitLight from "./fonts/Outfit-Light.ttf";
 import outfitRegular from "./fonts/Outfit-Regular.ttf";
 import outfitMedium from "./fonts/Outfit-Medium.ttf";
 import outfitSemiBold from "./fonts/Outfit-SemiBold.ttf";
-import greatVibes from "./fonts/GreatVibes-Regular.ttf";
+import playfair from "./fonts/PlayfairDisplay-SemiBold.ttf";
 import logoUrl from "../../assets/logo/logo.png";
 import { api } from "../api";
 import { certificateVerifyUrl } from "../../utils/certificateFormat";
@@ -68,8 +68,8 @@ async function loadStaticAssets() {
       if (!res.ok) throw new Error("Could not load certificate fonts.");
       return new Uint8Array(await res.arrayBuffer());
     };
-    staticAssets = Promise.all([outfitLight, outfitRegular, outfitMedium, outfitSemiBold, greatVibes, logoUrl].map(get))
-      .then(([light, regular, medium, semibold, script, logo]) => ({ fonts: { light, regular, medium, semibold, script }, logo }))
+    staticAssets = Promise.all([outfitLight, outfitRegular, outfitMedium, outfitSemiBold, playfair, logoUrl].map(get))
+      .then(([light, regular, medium, semibold, serif, logo]) => ({ fonts: { light, regular, medium, semibold, serif }, logo }))
       .catch((e) => { staticAssets = null; throw e; });
   }
   return staticAssets;

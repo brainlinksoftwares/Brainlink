@@ -196,7 +196,7 @@ const imageFile = (p, label) => {
 
   const font = (n) => fs.readFileSync(path.join(FONTS, `${n}.ttf`));
   const assets = {
-    fonts: { light: font("Outfit-Light"), regular: font("Outfit-Regular"), medium: font("Outfit-Medium"), semibold: font("Outfit-SemiBold"), script: font("GreatVibes-Regular") },
+    fonts: { light: font("Outfit-Light"), regular: font("Outfit-Regular"), medium: font("Outfit-Medium"), semibold: font("Outfit-SemiBold"), serif: font("PlayfairDisplay-SemiBold") },
     logo: fs.readFileSync(path.join(ROOT, "src", "assets", "logo", "logo.png")),
     stamp,
   };
