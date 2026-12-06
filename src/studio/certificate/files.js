@@ -127,3 +127,44 @@ export async function buildCertificatePdfBytes(cert) {
 export function downloadPdfBytes(bytes, cert) {
   saveBlob(new Blob([bytes], { type: "application/pdf" }), `${certificateFileName(cert.id, cert.name)}.pdf`);
 }
+
+// ── offer letter / letter of recommendation ─────────────
+
+/**
+ * Builds the offer letter ("offer") or letter of recommendation ("lor") PDF
+ * for a record, with its saved letter details. Requires the uploaded stamp.
+ */
+export async function buildLetterPdfBytes(kind, cert) {
+  const [{ buildLetterPdf }, base, stamp] = await Promise.all([
+    import("./letterPdf"),
+    loadStaticAssets(),
+    privateImage("stamp"),
+  ]);
+  if (!stamp) throw new MissingStampError("The authorised signatory stamp hasn't been uploaded yet. An owner can upload it in Settings.");
+  return buildLetterPdf(
+    kind,
+    {
+      id: cert.id,
+      verifyUrl: certificateVerifyUrl(cert.id),
+      name: cert.name,
+      role: cert.role,
+      department: cert.department,
+      project: cert.project,
+      start: cert.start,
+      end: cert.end,
+      issue: cert.issue,
+      organisation: cert.organisation,
+      signatoryName: cert.signatoryName,
+      signatoryTitle: cert.signatoryTitle,
+      offer: cert.documents?.offer || {},
+      lor: cert.documents?.lor || {},
+    },
+    { fonts: base.fonts, logo: base.logo, stamp }
+  );
+}
+
+export async function downloadLetter(kind, cert) {
+  const { letterFileName } = await import("./letterPdf");
+  const bytes = await buildLetterPdfBytes(kind, cert);
+  saveBlob(new Blob([bytes], { type: "application/pdf" }), `${letterFileName(kind, cert.id, cert.name)}.pdf`);
+}

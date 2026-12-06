@@ -41,3 +41,26 @@ test("ignores file links that are not Google Drive files", async () => {
   expect(screen.queryByTitle(/issued to/)).toBeNull();
   expect(screen.queryByRole("link", { name: /view original certificate/i })).toBeNull();
 });
+
+test("lists the offer letter and LOR issued under the same credential", async () => {
+  global.fetch = jest.fn(() => Promise.resolve({
+    ok: true, status: 200,
+    json: () => Promise.resolve({ status: "found", certificate: { ...cert("https://drive.google.com/file/d/abc123DEF456/view"), documents: {
+      offer: { date: "2026-05-27", fileUrl: "https://drive.google.com/file/d/offer123456789/view" },
+      lor: { date: "2026-09-05", fileUrl: null },
+    } } }),
+  }));
+  render(
+    <HelmetProvider>
+      <MemoryRouter initialEntries={[`/verify-certificate/${ID}`]}>
+        <Routes><Route path="/verify-certificate/:certificateSlug" element={<VerifyCertificateResult />} /></Routes>
+      </MemoryRouter>
+    </HelmetProvider>
+  );
+  expect(await screen.findByText("Documents issued under this credential")).toBeInTheDocument();
+  expect(screen.getByText("Offer Letter")).toBeInTheDocument();
+  expect(screen.getByText("Letter of Recommendation")).toBeInTheDocument();
+  const pdfLinks = screen.getAllByRole("link", { name: "View PDF" }).map((a) => a.getAttribute("href"));
+  expect(pdfLinks).toContain("https://drive.google.com/file/d/offer123456789/view");
+  expect(screen.getByText("On record")).toBeInTheDocument(); // LOR issued, link not added yet
+});

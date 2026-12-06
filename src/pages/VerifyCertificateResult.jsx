@@ -70,6 +70,41 @@ function CenteredMessage({ tone = "neutral", icon: Icon, heading, children, acti
   );
 }
 
+/** Lists every document issued under this credential ID (certificate, offer letter, LOR). */
+function IssuedDocuments({ cert }) {
+  const docs = [
+    { label: cert.certificate_title || "Internship Certificate", date: cert.issue_date, url: cert.certificate_file_url },
+    cert.documents?.offer && { label: "Offer Letter", date: cert.documents.offer.date, url: cert.documents.offer.fileUrl },
+    cert.documents?.lor && { label: "Letter of Recommendation", date: cert.documents.lor.date, url: cert.documents.lor.fileUrl },
+  ].filter(Boolean);
+  if (docs.length < 2) return null;
+  return (
+    <div style={{ marginBottom: 24 }}>
+      <p style={{ fontFamily: "var(--font-heading)", fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--muted2)", marginBottom: 10 }}>
+        Documents issued under this credential
+      </p>
+      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+        {docs.map((d) => (
+          <li key={d.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 14px", borderRadius: 12, border: "1px solid var(--border)", background: "var(--bg-card2)" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+              <FileText size={16} style={{ color: "var(--accent)", flexShrink: 0 }} aria-hidden="true" />
+              <span>
+                <span style={{ display: "block", fontWeight: 600, color: "var(--text)", fontSize: "0.9rem" }}>{d.label}</span>
+                {d.date && <span style={{ fontSize: "0.78rem", color: "var(--muted2)" }}>Issued {formatDate(d.date)}</span>}
+              </span>
+            </span>
+            {driveFileIdOf(d.url) ? (
+              <a href={d.url} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-primary btn-sm" style={{ flexShrink: 0 }}>View PDF</a>
+            ) : (
+              <span style={{ fontSize: "0.75rem", color: "var(--muted2)", flexShrink: 0 }}>On record</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** File ID of a Google Drive link we issued (…/file/d/<id>/view), or null. */
 function driveFileIdOf(url) {
   return /^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)\/view$/.exec(url || "")?.[1] || null;
@@ -256,6 +291,8 @@ export default function VerifyCertificateResult() {
                         Opens the official copy issued by Brainlink Softwares on Google Drive.
                       </p>
                     )}
+
+                    <IssuedDocuments cert={cert} />
 
                     <div style={{ borderTop: "1px solid var(--border)", paddingTop: 20, textAlign: "center" }}>
                       <p style={{ fontSize: "0.85rem", color: "var(--text)", fontWeight: 500, lineHeight: 1.7, marginBottom: 8 }}>

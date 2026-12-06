@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FileDown, QrCode, Copy, Check, Loader2, Search, Ban, Undo2, Sparkles, Download, ExternalLink,
-  Trash2, AlertTriangle, Circle, ChevronDown, FolderOpen, Link2, X,
+  Trash2, AlertTriangle, Circle, ChevronDown, FolderOpen, Files,
 } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { certificateVerifyUrl } from "../../utils/certificateFormat";
 import { formatCertificateDate } from "../certificate/certificatePdf";
-import { QR_COLORS, qrPngDataUrl, downloadQr, buildCertificatePdfBytes, downloadPdfBytes } from "../certificate/files";
-import { DEFAULT_DRIVE_FOLDER_ID, driveFolderUrl, driveFileIdFromLink, isDriveFolderLink } from "../certificate/drive";
+import { QR_COLORS, qrPngDataUrl, downloadQr, buildCertificatePdfBytes, downloadPdfBytes, downloadLetter } from "../certificate/files";
+import { DEFAULT_DRIVE_FOLDER_ID, driveFolderUrl } from "../certificate/drive";
+import {
+  emptyDocuments, withLetterDates, OfferFields, LorFields, DriveLinkForm, DocumentsEditor, docFileUrl,
+} from "./InternDocuments";
 
 const today = () => {
   const d = new Date();
@@ -21,26 +24,14 @@ const emptyForm = (d = {}) => ({
   status: "valid", publicNote: "", internalNote: "",
 });
 
-/** Saves (or with "" removes) the Google Drive link of a certificate's PDF. */
-async function saveDriveLink(cert, url) {
-  const { certificate } = await api("certificates", { method: "PATCH", body: { id: cert.id, action: "set-file", url } });
-  return certificate;
-}
-
-/** Client-side check that mirrors the server, with friendlier hints. */
-function checkDriveLink(value) {
-  if (!value.trim()) return "";
-  if (isDriveFolderLink(value)) return "That's a folder link. Open the PDF in Drive and use Share → Copy link for the file itself.";
-  if (!driveFileIdFromLink(value)) return "Paste a Google Drive file link, e.g. https://drive.google.com/file/d/…/view";
-  return "";
-}
-
 export default function CertificatesPage() {
   const { isOwner } = useAuth();
   const [defaults, setDefaults] = useState(null);
   const [hasStamp, setHasStamp] = useState(null);
   const [form, setForm] = useState(emptyForm());
   const [more, setMore] = useState(false);
+  const [docs, setDocs] = useState(emptyDocuments);
+  const [make, setMake] = useState({ offer: true, lor: true });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [latest, setLatest] = useState(null);
@@ -92,23 +83,37 @@ export default function CertificatesPage() {
     if (form.end && form.start && form.end < form.start) return setFormError("End date is before the start date.");
     if (form.expiry && form.issue && form.expiry < form.issue) return setFormError("Expiry date is before the issue date.");
 
+    if (make.offer && docs.offer.stipendType === "paid" && !(Number(docs.offer.stipendAmount) > 0)) return setFormError("Enter the monthly stipend amount for the offer letter.");
+
     setSaving(true);
     setFormError("");
     let cert;
     try {
-      ({ certificate: cert } = await api("certificates", { method: "POST", body: form }));
+      // Dates are only set for the letters being generated, so the verify page lists just those.
+      const documents = withLetterDates(docs, form, make);
+      ({ certificate: cert } = await api("certificates", { method: "POST", body: { ...form, documents } }));
     } catch (err) {
       setSaving(false);
       return setFormError(err.message);
     }
     upsert(cert);
     setForm(emptyForm(defaults || {}));
-    setLatest({ cert, pdf: "working", message: "" });
+    setDocs(emptyDocuments());
+    const steps = { certificate: "working", offer: make.offer ? "waiting" : "skip", lor: make.lor ? "waiting" : "skip" };
+    const show = (patch, message = "") => { Object.assign(steps, patch); setLatest({ cert, steps: { ...steps }, message }); };
+    show({});
     try {
       downloadPdfBytes(await buildCertificatePdfBytes(cert), cert);
-      setLatest({ cert, pdf: "done", message: "" });
+      show({ certificate: "done" });
+      for (const kind of ["offer", "lor"]) {
+        if (!make[kind]) continue;
+        show({ [kind]: "working" });
+        await downloadLetter(kind, cert);
+        show({ [kind]: "done" });
+      }
     } catch (err) {
-      setLatest({ cert, pdf: "failed", message: err.message });
+      const failed = Object.keys(steps).find((k) => steps[k] === "working");
+      show({ [failed]: "failed" }, err.message);
     }
     setSaving(false);
   };
@@ -132,7 +137,7 @@ export default function CertificatesPage() {
           <div>
             <span className="eyebrow">New certificate</span>
             <h1 className="st-h1">Internship certificate</h1>
-            <p className="st-muted st-small">One click creates a unique credential ID, saves the record for public verification and downloads the official PDF. Then upload the PDF to the Drive folder and paste its link here.</p>
+            <p className="st-muted st-small">One click creates a unique credential ID, saves the record for public verification and downloads the certificate — plus the offer letter and letter of recommendation if selected. Then upload the PDFs to the Drive folder and paste their links here.</p>
           </div>
 
           <fieldset className="st-fieldset">
@@ -166,6 +171,17 @@ export default function CertificatesPage() {
             </div>
           </fieldset>
 
+          <fieldset className="st-fieldset">
+            <legend>Also generate</legend>
+            <div className="st-checks">
+              <label className="field-checkbox-row"><input type="checkbox" checked={make.offer} onChange={(e) => setMake((m) => ({ ...m, offer: e.target.checked }))} /> <span>Offer letter</span></label>
+              <label className="field-checkbox-row"><input type="checkbox" checked={make.lor} onChange={(e) => setMake((m) => ({ ...m, lor: e.target.checked }))} /> <span>Letter of recommendation</span></label>
+            </div>
+            <span className="st-hint" style={{ marginTop: 0 }}>Both carry the same credential ID, QR code and the authorised signatory stamp. For existing interns use “Documents” in the list below.</span>
+            {make.offer && (<><span className="st-sub">Offer letter</span><OfferFields value={docs.offer} onChange={(offer) => setDocs((d) => ({ ...d, offer }))} /></>)}
+            {make.lor && (<><span className="st-sub">Letter of recommendation</span><LorFields value={docs.lor} onChange={(lor) => setDocs((d) => ({ ...d, lor }))} intern={form} /></>)}
+          </fieldset>
+
           <button type="button" className="st-more" onClick={() => setMore((m) => !m)} aria-expanded={more}>
             <ChevronDown size={14} style={{ transform: more ? "rotate(180deg)" : "none" }} /> More details (organisation, expiry, status, notes)
           </button>
@@ -188,7 +204,7 @@ export default function CertificatesPage() {
 
           {formError && <p className="st-error" role="alert">{formError}</p>}
           <button type="submit" className="btn btn-primary" disabled={saving || hasStamp === false} style={{ width: "100%", justifyContent: "center", padding: "14px" }}>
-            {saving ? <><Loader2 size={16} className="st-spin" /> Generating…</> : <><Sparkles size={16} /> Generate certificate</>}
+            {saving ? <><Loader2 size={16} className="st-spin" /> Generating…</> : <><Sparkles size={16} /> {make.offer || make.lor ? "Generate certificate & letters" : "Generate certificate"}</>}
           </button>
         </form>
 
@@ -199,7 +215,7 @@ export default function CertificatesPage() {
         <div className="st-list-head">
           <div>
             <h2 className="st-h2">Issued certificates</h2>
-            <p className="st-muted st-small">{list.status === "ready" ? `${list.items.length} total · ${list.items.filter((c) => !c.fileUrl).length} without a Drive link` : " "}</p>
+            <p className="st-muted st-small">{list.status === "ready" ? `${list.items.length} total · ${list.items.filter((c) => !c.fileUrl).length} certificates without a Drive link` : " "}</p>
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
             <a className="btn btn-ghost btn-sm" href={folderUrl} target="_blank" rel="noopener noreferrer"><FolderOpen size={14} /> Certificates folder</a>
@@ -263,45 +279,6 @@ function Step({ state, children }) {
   return <li className={`st-step st-step-${state || "todo"}`}>{icon}<div>{children}</div></li>;
 }
 
-/** Paste / change the Google Drive link of a certificate's PDF. */
-function DriveLinkForm({ cert, onSaved }) {
-  const [value, setValue] = useState(cert.fileUrl || "");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => { setValue(cert.fileUrl || ""); setError(""); }, [cert.id, cert.fileUrl]);
-
-  const save = async (e) => {
-    e.preventDefault();
-    if (!value.trim()) return setError("Paste the Drive link of the uploaded PDF.");
-    const problem = checkDriveLink(value);
-    if (problem) return setError(problem);
-    setBusy(true); setError("");
-    try {
-      onSaved(await saveDriveLink(cert, value.trim()));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form className="st-link-form" onSubmit={save}>
-      <input
-        className="field-input"
-        value={value}
-        onChange={(e) => { setValue(e.target.value); setError(""); }}
-        placeholder="https://drive.google.com/file/d/…/view"
-        aria-label="Google Drive link of the certificate PDF"
-      />
-      <button className="btn btn-primary btn-sm" disabled={busy || value.trim() === (cert.fileUrl || "")}>
-        {busy ? <Loader2 size={14} className="st-spin" /> : <Link2 size={14} />} {cert.fileUrl ? "Update link" : "Save link"}
-      </button>
-      {error && <p className="st-error st-small" style={{ flexBasis: "100%", margin: 0 }}>{error}</p>}
-    </form>
-  );
-}
-
 function ResultPanel({ latest, folderUrl, onUpdated }) {
   const [color, setColor] = useState(QR_COLORS[0].hex);
   const [preview, setPreview] = useState("");
@@ -327,6 +304,15 @@ function ResultPanel({ latest, folderUrl, onUpdated }) {
   const url = certificateVerifyUrl(cert.id);
   const run = (key, fn) => async () => { setBusy(key); setError(""); try { await fn(); } catch (e) { setError(e.message); } finally { setBusy(""); } };
   const colorInfo = QR_COLORS.find((c) => c.hex === color);
+  const st = latest.steps || {};
+  const again = (key, fn) => (
+    <button type="button" className="st-inline-btn" onClick={run(key, fn)} disabled={!!busy}>{busy === key ? "preparing…" : "download again"}</button>
+  );
+  const docs = [
+    { key: "certificate", label: "Certificate", state: st.certificate, dl: async () => downloadPdfBytes(await buildCertificatePdfBytes(cert), cert) },
+    st.offer !== "skip" && { key: "offer", label: "Offer letter", state: st.offer, dl: () => downloadLetter("offer", cert) },
+    st.lor !== "skip" && { key: "lor", label: "Letter of recommendation", state: st.lor, dl: () => downloadLetter("lor", cert) },
+  ].filter(Boolean);
 
   return (
     <aside className="card st-result" aria-live="polite">
@@ -343,23 +329,26 @@ function ResultPanel({ latest, folderUrl, onUpdated }) {
 
       <ol className="st-steps">
         <Step state="done">Saved to the database — verifiable now</Step>
-        <Step state={latest.pdf}>
-          {latest.pdf === "failed" ? "The PDF couldn't be created" : "Official PDF created and downloaded"}
-          {" · "}
-          <button type="button" className="st-inline-btn" onClick={run("pdf", async () => downloadPdfBytes(await buildCertificatePdfBytes(cert), cert))} disabled={!!busy}>
-            {busy === "pdf" ? "preparing…" : "download again"}
-          </button>
-        </Step>
-        <Step state={cert.fileUrl ? "done" : undefined}>
-          Upload the PDF to the{" "}
+        {docs.map((d) => (
+          <Step key={d.key} state={d.state}>
+            {d.label} PDF {d.state === "failed" ? "couldn't be created" : d.state === "done" ? "downloaded" : "being prepared"} · {again(d.key, d.dl)}
+          </Step>
+        ))}
+        <Step state={docs.every((d) => docFileUrl(cert, d.key)) ? "done" : undefined}>
+          Upload the PDFs to the{" "}
           <a className="st-link" href={folderUrl} target="_blank" rel="noopener noreferrer">certificates folder <ExternalLink size={11} /></a>
-          , set sharing to <strong>Anyone with the link → Viewer</strong>, then paste its link:
-          <DriveLinkForm cert={cert} onSaved={onUpdated} />
+          , set sharing to <strong>Anyone with the link → Viewer</strong>, then paste each link:
+          {docs.map((d) => (
+            <div key={d.key} style={{ marginTop: 8 }}>
+              <span className="st-hint" style={{ marginTop: 0 }}>{d.label}</span>
+              <DriveLinkForm cert={cert} doc={d.key} onSaved={onUpdated} />
+            </div>
+          ))}
         </Step>
         <Step state={cert.fileUrl ? "done" : undefined}>
           {cert.fileUrl
-            ? <>The certificate is shown on the <a className="st-link" href={url} target="_blank" rel="noopener noreferrer">verification page <ExternalLink size={11} /></a></>
-            : "Then the certificate is shown on the verification page when the QR is scanned"}
+            ? <>Shown on the <a className="st-link" href={url} target="_blank" rel="noopener noreferrer">verification page <ExternalLink size={11} /></a> when the QR is scanned</>
+            : "Then the documents are shown on the verification page when the QR is scanned"}
         </Step>
       </ol>
       {(latest.message || error) && <p className="st-error st-small">{error || latest.message}</p>}
@@ -388,17 +377,12 @@ function ResultPanel({ latest, folderUrl, onUpdated }) {
 function Row({ cert, isOwner, onChange, onDeleted }) {
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
-  const [editingLink, setEditingLink] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const act = (key, fn) => async () => {
     setBusy(key); setErr("");
     try { await fn(); } catch (e) { setErr(e.message || "Failed"); } finally { setBusy(""); }
   };
-  const removeLink = act("unlink", async () => {
-    if (!window.confirm(`Remove the Drive link from ${cert.id}? The verification page will stop showing the PDF.`)) return;
-    onChange(await saveDriveLink(cert, ""));
-    setEditingLink(false);
-  });
   const revoke = act("revoke", async () => {
     const reason = window.prompt(`Revoke ${cert.id} (${cert.name})?\n\nReason shown on the public verification page (optional):`, "");
     if (reason === null) return;
@@ -437,9 +421,9 @@ function Row({ cert, isOwner, onChange, onDeleted }) {
             {cert.fileUrl && (
               <a className="btn btn-ghost btn-xs" href={cert.fileUrl} target="_blank" rel="noopener noreferrer" title="Open the PDF on Google Drive"><ExternalLink size={14} /> Drive</a>
             )}
-            <button className={`btn btn-ghost btn-xs${cert.fileUrl ? "" : " st-attention"}`} onClick={() => setEditingLink((v) => !v)} disabled={!!busy}
-              title={cert.fileUrl ? "Change the Drive link" : "Paste the Drive link of the uploaded PDF"} aria-expanded={editingLink}>
-              <Link2 size={14} /> {cert.fileUrl ? "Edit link" : "Add link"}
+            <button className={`btn btn-ghost btn-xs${cert.fileUrl ? "" : " st-attention"}`} onClick={() => setOpen((v) => !v)} disabled={!!busy}
+              title="Offer letter, letter of recommendation and Drive links" aria-expanded={open}>
+              <Files size={14} /> Documents
             </button>
             <button className="btn btn-ghost btn-xs" title="Download transparent QR (PNG)" onClick={act("qr", () => downloadQr(cert, "png", QR_COLORS[0].hex))} disabled={!!busy}>
               <QrCode size={14} /> QR
@@ -457,17 +441,10 @@ function Row({ cert, isOwner, onChange, onDeleted }) {
           {err && <div className="st-error st-small">{err}</div>}
         </td>
       </tr>
-      {editingLink && (
+      {open && (
         <tr className="st-subrow">
           <td colSpan={6}>
-            <div className="st-subrow-inner">
-              <span className="st-hint" style={{ marginTop: 0 }}>Google Drive link for {cert.name}'s PDF (shared as “Anyone with the link → Viewer”):</span>
-              <DriveLinkForm cert={cert} onSaved={(c) => { onChange(c); setEditingLink(false); }} />
-              <div style={{ display: "flex", gap: 6 }}>
-                {cert.fileUrl && <button className="btn btn-ghost btn-xs st-danger" onClick={removeLink} disabled={!!busy}><X size={14} /> Remove link</button>}
-                <button className="btn btn-ghost btn-xs" onClick={() => setEditingLink(false)}>Close</button>
-              </div>
-            </div>
+            <DocumentsEditor cert={cert} onChange={onChange} onClose={() => setOpen(false)} />
           </td>
         </tr>
       )}

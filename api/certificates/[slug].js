@@ -46,7 +46,9 @@ export default async function handler(req, res) {
         public_note,
         revocation_reason_public,
         revoked_at,
-        issued_by
+        issued_by,
+        -- Read via to_jsonb so this works even before Studio has added the column.
+        to_jsonb(certificates.*) -> 'intern_documents' AS intern_documents
       FROM certificates
       WHERE certificate_slug = ${slug}
       LIMIT 1
@@ -56,7 +58,12 @@ export default async function handler(req, res) {
       return res.status(404).json({ status: "not_found" });
     }
 
-    return res.status(200).json({ status: "found", certificate: rows[0] });
+    // Only the issue dates and Drive links of the offer letter / LOR are public —
+    // never their wording, stipend or other terms.
+    const { intern_documents: docs, ...certificate } = rows[0];
+    const pick = (d) => (d && (d.date || d.fileUrl) ? { date: d.date || null, fileUrl: d.fileUrl || null } : null);
+    certificate.documents = { offer: pick(docs?.offer), lor: pick(docs?.lor) };
+    return res.status(200).json({ status: "found", certificate });
   } catch (err) {
     // Log server-side only — never forward SQL/driver error details to the client.
     console.error("certificate lookup failed:", err);

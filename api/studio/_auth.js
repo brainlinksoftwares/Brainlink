@@ -74,12 +74,14 @@ export function ensureSchema() {
       const cols = await sql`
         SELECT column_name FROM information_schema.columns
         WHERE table_schema = current_schema() AND table_name = 'certificates'
-          AND column_name IN ('created_by_email', 'signatory_name', 'signatory_title')`;
+          AND column_name IN ('created_by_email', 'signatory_name', 'signatory_title', 'intern_documents')`;
       const haveCols = new Set(cols.map((c) => c.column_name));
       // Internal only; never returned by the public lookup.
       if (!haveCols.has("created_by_email")) await sql`ALTER TABLE certificates ADD COLUMN IF NOT EXISTS created_by_email VARCHAR(254)`.catch(ignoreRace);
       if (!haveCols.has("signatory_name")) await sql`ALTER TABLE certificates ADD COLUMN IF NOT EXISTS signatory_name VARCHAR(200)`.catch(ignoreRace);
       if (!haveCols.has("signatory_title")) await sql`ALTER TABLE certificates ADD COLUMN IF NOT EXISTS signatory_title VARCHAR(200)`.catch(ignoreRace);
+      // Offer letter + letter of recommendation details and their Drive links (JSON).
+      if (!haveCols.has("intern_documents")) await sql`ALTER TABLE certificates ADD COLUMN IF NOT EXISTS intern_documents JSONB`.catch(ignoreRace);
     })().catch((e) => {
       schemaReady = null;
       throw e;
